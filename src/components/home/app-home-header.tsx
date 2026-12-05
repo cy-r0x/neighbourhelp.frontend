@@ -46,7 +46,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
   const router = useRouter();
   const displayName =
     user.name?.trim() || user.email.split("@")[0] || "Neighbour";
-  const isStaff = user.role === "MODERATOR" || user.role === "ADMIN";
+  const isStaff = user.role === "MODERATOR";
 
   function onLogout() {
     clearAuthSession();

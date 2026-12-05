@@ -1,5 +1,6 @@
+import { MemberGate } from "@/components/auth/member-gate";
 import { OffersPage } from "@/components/offers/offers-page";
 
 export default function Offers() {
-  return <OffersPage />;
+  return <MemberGate>{() => <OffersPage />}</MemberGate>;
 }

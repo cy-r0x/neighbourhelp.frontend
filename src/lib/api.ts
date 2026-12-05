@@ -581,6 +581,171 @@ export async function removeModerationPost(
   return result;
 }
 
+export type AdminStats = {
+  users: number;
+  postsByStatus: Record<string, number>;
+  pendingReports: number;
+  emergencySimulations: number;
+  moderationAudits: number;
+};
+
+export type AdminUserRole = "MEMBER" | "MODERATOR" | "ADMIN";
+
+export type AdminUserRow = {
+  id: string;
+  name: string;
+  email: string;
+  role: AdminUserRole;
+  isVerified: boolean;
+  createdAt: string;
+  cursor: string;
+};
+
+export type AdminUserPage = {
+  items: AdminUserRow[];
+  nextCursor: string | null;
+};
+
+export type AdminEmergencyRow = {
+  id: string;
+  isTest: boolean;
+  notes: string | null;
+  createdAt: string;
+  helpRequest: { id: string; title: string; status: string };
+  reporter: { id: string; name: string; email: string };
+  cursor: string;
+};
+
+export type AdminEmergencyPage = {
+  items: AdminEmergencyRow[];
+  nextCursor: string | null;
+};
+
+export type AdminAuditRow = {
+  id: string;
+  decision: "DISMISS" | "REMOVE";
+  note: string | null;
+  createdAt: string;
+  helpRequest: { id: string; title: string; status: string };
+  actor: { id: string; name: string; email: string };
+  cursor: string;
+};
+
+export type AdminAuditPage = {
+  items: AdminAuditRow[];
+  nextCursor: string | null;
+};
+
+export async function fetchAdminStats(): Promise<AdminStats> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/admin/stats`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return response.json() as Promise<AdminStats>;
+}
+
+export async function fetchAdminUsers(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<AdminUserPage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/admin/users${query ? `?${query}` : ""}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return response.json() as Promise<AdminUserPage>;
+}
+
+export async function updateAdminUserRole(
+  id: string,
+  role: AdminUserRole,
+): Promise<AdminUserRow> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/admin/users/${id}/role`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ role }),
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return response.json() as Promise<AdminUserRow>;
+}
+
+export async function fetchAdminEmergencies(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<AdminEmergencyPage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/admin/emergency-simulations${query ? `?${query}` : ""}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return response.json() as Promise<AdminEmergencyPage>;
+}
+
+export async function fetchAdminAudits(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<AdminAuditPage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/admin/audits${query ? `?${query}` : ""}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return response.json() as Promise<AdminAuditPage>;
+}
+
 export type ConversationPeer = {
   id: string;
   name: string;

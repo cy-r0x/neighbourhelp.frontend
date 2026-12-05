@@ -2,6 +2,8 @@
 
 import { AppHome } from "@/components/home/app-home";
 import { getStoredUser, type PublicUser } from "@/lib/auth";
+import { isAdmin } from "@/lib/roles";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
 type HomeGateProps = {
@@ -9,13 +11,19 @@ type HomeGateProps = {
 };
 
 export function HomeGate({ landing }: HomeGateProps) {
+  const router = useRouter();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setUser(getStoredUser());
+    const stored = getStoredUser();
+    if (stored && isAdmin(stored.role)) {
+      router.replace("/admin");
+      return;
+    }
+    setUser(stored);
     setReady(true);
-  }, []);
+  }, [router]);
 
   if (!ready) {
     return (

@@ -3,6 +3,7 @@
 import { SocialAuthButtons } from "@/components/auth/social-auth-buttons";
 import { ApiError, loginUser } from "@/lib/api";
 import { saveAuthSession } from "@/lib/auth";
+import { postLoginPath } from "@/lib/roles";
 import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
@@ -29,7 +30,7 @@ export function LoginForm() {
         password,
       });
       saveAuthSession(result);
-      router.push("/");
+      router.push(postLoginPath(result.user.role));
       router.refresh();
     } catch (err) {
       setError(
