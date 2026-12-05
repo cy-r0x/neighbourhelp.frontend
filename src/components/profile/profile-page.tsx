@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ApiError, updateCurrentUser } from "@/lib/api";
 import {
   getStoredUser,
   saveAuthSession,
@@ -50,11 +51,10 @@ export function ProfilePage() {
     setMessage(null);
 
     try {
-      const nextUser: PublicUser = {
-        ...user,
+      const nextUser = await updateCurrentUser({
         name: name.trim(),
         phone: phone.trim() || null,
-      };
+      });
       const accessToken = localStorage.getItem("nh_access_token") ?? "";
       const refreshToken = localStorage.getItem("nh_refresh_token") ?? "";
       const session: AuthResponse = {
@@ -64,9 +64,13 @@ export function ProfilePage() {
       };
       saveAuthSession(session);
       setUser(nextUser);
-      setMessage("Profile updated on this device. Server sync comes later.");
-    } catch {
-      setError("Could not save profile.");
+      setName(nextUser.name);
+      setPhone(nextUser.phone ?? "");
+      setMessage("Profile updated.");
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not save profile.",
+      );
     } finally {
       setSaving(false);
     }

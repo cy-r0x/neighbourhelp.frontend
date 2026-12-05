@@ -1,4 +1,8 @@
-import { getAccessToken, type AuthResponse } from "@/lib/auth";
+import {
+  getAccessToken,
+  type AuthResponse,
+  type PublicUser,
+} from "@/lib/auth";
 import type { HelpCategory, HelpRequest, Urgency } from "@/lib/help-request";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -243,6 +247,34 @@ export async function deleteHelpRequest(id: string): Promise<void> {
   if (!response.ok) {
     throw await parseError(response);
   }
+}
+
+export async function updateCurrentUser(payload: {
+  name: string;
+  phone?: string | null;
+}): Promise<PublicUser> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/users/me`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      name: payload.name,
+      phone: payload.phone ?? "",
+    }),
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<PublicUser>;
 }
 
 function readAccessTokenSafe(): string | null {
