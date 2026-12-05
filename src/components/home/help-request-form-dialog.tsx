@@ -86,6 +86,8 @@ export function HelpRequestFormDialog({
   const [isEmergency, setIsEmergency] = useState(false);
   const [location, setLocation] = useState<MapLocation | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  /** Remount overlay input after every pick so Add can open again. */
+  const [mediaInputKey, setMediaInputKey] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -109,6 +111,7 @@ export function HelpRequestFormDialog({
         longitude: initialPost.location.longitude,
       });
       setFiles([]);
+      setMediaInputKey(0);
     } else {
       setTitle("");
       setDescription("");
@@ -117,9 +120,11 @@ export function HelpRequestFormDialog({
       setIsEmergency(false);
       setLocation(null);
       setFiles([]);
+      setMediaInputKey(0);
     }
     setError(null);
     setSuccess(null);
+    pickingFileRef.current = false;
   }, [open, isEdit, initialPost]);
 
   useEffect(() => {
@@ -140,7 +145,6 @@ export function HelpRequestFormDialog({
   useEffect(() => {
     if (!open) return;
     const endPicking = () => {
-      // Native file dialog restores window focus when it closes.
       window.setTimeout(() => {
         pickingFileRef.current = false;
       }, 0);
@@ -150,7 +154,6 @@ export function HelpRequestFormDialog({
   }, [open]);
 
   function handleOpenChange(next: boolean) {
-    // Keep dialog open while native file picker / map modal has focus.
     if (!next && (submitting || mapOpen || pickingFileRef.current)) return;
     onOpenChange(next);
   }
@@ -179,13 +182,35 @@ export function HelpRequestFormDialog({
   }
 
   function onPickFiles(list: FileList | null) {
-    if (!list || isEdit) return;
-    setFiles((prev) => [...prev, ...Array.from(list)].slice(0, 5));
+    if (!list || list.length === 0 || isEdit) return;
+    const picked = Array.from(list);
+    setFiles((prev) => [...prev, ...picked].slice(0, 5));
+    setMediaInputKey((key) => key + 1);
   }
 
   function removeFile(index: number) {
     setFiles((prev) => prev.filter((_, i) => i !== index));
   }
+
+  const mediaPickerInput = (
+    <input
+      key={mediaInputKey}
+      type="file"
+      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+      multiple
+      disabled={submitting}
+      aria-label="Add media"
+      className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+      onClick={() => {
+        pickingFileRef.current = true;
+      }}
+      onChange={(e) => {
+        pickingFileRef.current = false;
+        onPickFiles(e.target.files);
+        e.target.value = "";
+      }}
+    />
+  );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -319,41 +344,19 @@ export function HelpRequestFormDialog({
               <div className="space-y-3">
                 {!isEdit ? (
                   <>
-                    {/*
-                      Keep input out of overflow:hidden ancestors and drive it via
-                      <label htmlFor> — programmatic .click() fails inside Base UI dialogs
-                      after the first pick.
-                    */}
-                    <input
-                      id="help-request-media"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-                      multiple
-                      className="fixed top-0 left-0 h-px w-px opacity-0"
-                      tabIndex={-1}
-                      onChange={(e) => {
-                        pickingFileRef.current = false;
-                        onPickFiles(e.target.files);
-                        e.target.value = "";
-                      }}
-                      onClick={() => {
-                        pickingFileRef.current = true;
-                      }}
-                    />
                     {files.length === 0 ? (
-                      <label
-                        htmlFor="help-request-media"
-                        aria-disabled={submitting || undefined}
-                        className={`inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground ${
+                      <div
+                        className={`relative inline-flex h-11 items-center justify-center gap-2 overflow-hidden rounded-xl border border-border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground ${
                           submitting ? "pointer-events-none opacity-50" : ""
                         }`}
-                        onClick={() => {
-                          pickingFileRef.current = true;
-                        }}
                       >
-                        <ImagePlus className="size-4" aria-hidden />
-                        Add media
-                      </label>
+                        {mediaPickerInput}
+                        <ImagePlus
+                          className="pointer-events-none size-4"
+                          aria-hidden
+                        />
+                        <span className="pointer-events-none">Add media</span>
+                      </div>
                     ) : null}
 
                     {previews.length > 0 ? (
@@ -388,7 +391,7 @@ export function HelpRequestFormDialog({
                               type="button"
                               onClick={() => removeFile(index)}
                               disabled={submitting}
-                              className="absolute top-1.5 right-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-full bg-black/65 text-white opacity-100 shadow-sm transition-opacity hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                              className="absolute top-1.5 right-1.5 z-20 inline-flex size-7 cursor-pointer items-center justify-center rounded-full bg-black/65 text-white opacity-100 shadow-sm transition-opacity hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                               aria-label={`Remove ${preview.file.name}`}
                             >
                               <X className="size-3.5" aria-hidden />
@@ -398,23 +401,22 @@ export function HelpRequestFormDialog({
 
                         {files.length < 5 ? (
                           <li>
-                            <label
-                              htmlFor="help-request-media"
-                              aria-disabled={submitting || undefined}
-                              className={`flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring ${
+                            <div
+                              className={`relative flex aspect-square w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground ${
                                 submitting
                                   ? "pointer-events-none opacity-50"
                                   : ""
                               }`}
-                              onClick={() => {
-                                pickingFileRef.current = true;
-                              }}
                             >
-                              <Plus className="size-5" aria-hidden />
-                              <span className="text-[11px] font-medium">
+                              {mediaPickerInput}
+                              <Plus
+                                className="pointer-events-none size-5"
+                                aria-hidden
+                              />
+                              <span className="pointer-events-none text-[11px] font-medium">
                                 Add
                               </span>
-                            </label>
+                            </div>
                           </li>
                         ) : null}
                       </ul>
