@@ -83,7 +83,7 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="min-h-[100svh] bg-[#f0f2f5]">
+    <div className="min-h-[100svh] bg-background">
       <AppHomeHeader user={user} />
       <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8">
         <Card>

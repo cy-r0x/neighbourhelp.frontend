@@ -1,13 +1,14 @@
 "use client";
 
+import { FeedListSkeleton, FeedPostSkeleton } from "@/components/home/feed-skeletons";
 import { FeedPostCard } from "@/components/home/feed-post-card";
+import { Button } from "@/components/ui/button";
 import { fetchFeedPage, type FeedPost } from "@/lib/feed-mock";
-import { LoaderCircle } from "lucide-react";
+import { HandHelping } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export function FeedList() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,14 +17,6 @@ export function FeedList() {
   const loadingRef = useRef(false);
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
-
-  useEffect(() => {
-    cursorRef.current = cursor;
-  }, [cursor]);
-
-  useEffect(() => {
-    hasMoreRef.current = hasMore;
-  }, [hasMore]);
 
   const loadMore = useCallback(async () => {
     if (loadingRef.current || !hasMoreRef.current) return;
@@ -42,7 +35,6 @@ export function FeedList() {
         return [...prev, ...next];
       });
       cursorRef.current = page.nextCursor;
-      setCursor(page.nextCursor);
       hasMoreRef.current = page.nextCursor !== null;
       setHasMore(page.nextCursor !== null);
     } catch {
@@ -76,23 +68,57 @@ export function FeedList() {
     return () => observer.disconnect();
   }, [loadMore, posts.length]);
 
+  const initialLoading = loading && posts.length === 0;
+
+  if (initialLoading) {
+    return <FeedListSkeleton count={3} />;
+  }
+
+  if (!loading && posts.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
+        <HandHelping className="mx-auto size-8 text-primary" aria-hidden />
+        <p className="mt-3 text-sm font-semibold text-foreground">
+          No nearby requests yet
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Be the first to post a help request for your area.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" aria-busy={loading || undefined}>
       {posts.map((post) => (
         <FeedPostCard key={post.id} post={post} />
       ))}
 
-      <div ref={sentinelRef} className="flex justify-center py-4">
+      <div ref={sentinelRef} className="space-y-4 py-1">
         {loading ? (
-          <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-            <LoaderCircle className="size-4 animate-spin" aria-hidden />
-            Loading more…
-          </p>
+          <div aria-busy="true" aria-label="Loading more posts">
+            <FeedPostSkeleton />
+          </div>
         ) : null}
         {!loading && !hasMore && posts.length > 0 ? (
-          <p className="text-sm text-muted-foreground">You’re all caught up.</p>
+          <p className="py-2 text-center text-sm text-muted-foreground">
+            You’re all caught up.
+          </p>
         ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? (
+          <div className="flex flex-col items-center gap-2 py-2">
+            <p className="text-sm text-destructive">{error}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="cursor-pointer"
+              onClick={() => void loadMore()}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

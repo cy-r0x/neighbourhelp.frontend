@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageThreadSkeleton } from "@/components/home/inbox-skeletons";
 import { Button } from "@/components/ui/button";
 import { dicebearUrl } from "@/lib/dicebear";
 import {
@@ -9,7 +10,7 @@ import {
   type ChatMessage,
   type Conversation,
 } from "@/lib/inbox-mock";
-import { ArrowLeft, LoaderCircle, Send } from "lucide-react";
+import { ArrowLeft, Send } from "lucide-react";
 import Image from "next/image";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
@@ -29,6 +30,7 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
   const topSentinelRef = useRef<HTMLDivElement | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const bootstrapped = useRef(false);
+  const backRef = useRef<HTMLButtonElement | null>(null);
 
   const loadOlder = useCallback(async () => {
     if (loadingRef.current || !hasMoreRef.current) return;
@@ -72,6 +74,7 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
     setHasMore(true);
     setMessages([]);
     setDraft("");
+    backRef.current?.focus();
 
     void (async () => {
       loadingRef.current = true;
@@ -136,15 +139,18 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
     });
   }
 
+  const initialLoading = loading && messages.length === 0;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
         <Button
+          ref={backRef}
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           onClick={onBack}
-          className="cursor-pointer"
+          className="size-11 cursor-pointer"
           aria-label="Back to conversations"
         >
           <ArrowLeft aria-hidden />
@@ -167,48 +173,72 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
         </div>
       </div>
 
-      <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <div ref={topSentinelRef} className="flex justify-center py-2">
-          {loading ? (
-            <LoaderCircle
-              className="size-4 animate-spin text-muted-foreground"
-              aria-label="Loading messages"
-            />
-          ) : null}
-          {!loading && !hasMore ? (
-            <p className="text-[11px] text-muted-foreground">Start of chat</p>
-          ) : null}
-        </div>
-
-        <ul className="space-y-2.5">
-          {messages.map((message) => {
-            const mine = message.senderId === VIEWER_ID;
-            return (
-              <li
-                key={message.id}
-                className={`flex ${mine ? "justify-end" : "justify-start"}`}
+      {initialLoading ? (
+        <MessageThreadSkeleton />
+      ) : (
+        <div
+          ref={scrollerRef}
+          className="min-h-0 flex-1 overflow-y-auto px-3 py-3"
+          aria-busy={loading || undefined}
+        >
+          <div ref={topSentinelRef} className="flex justify-center py-2">
+            {loading ? (
+              <div
+                className="w-full space-y-2"
+                aria-busy="true"
+                aria-label="Loading older messages"
               >
-                <div
-                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                    mine
-                      ? "rounded-br-md bg-primary text-on-primary"
-                      : "rounded-bl-md bg-muted text-foreground"
-                  }`}
-                >
-                  <p>{message.body}</p>
-                  <p
-                    className={`mt-1 text-[10px] ${
-                      mine ? "text-on-primary/75" : "text-muted-foreground"
-                    }`}
-                  >
-                    {formatInboxTime(message.createdAt)}
-                  </p>
+                <div className="flex justify-start">
+                  <div className="h-10 w-1/2 animate-pulse rounded-2xl bg-muted" />
                 </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+              </div>
+            ) : null}
+            {!loading && !hasMore ? (
+              <p className="text-[11px] text-muted-foreground">Start of chat</p>
+            ) : null}
+          </div>
+
+          {messages.length === 0 ? (
+            <div className="px-2 py-10 text-center">
+              <p className="text-sm font-semibold text-foreground">
+                No messages yet
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Say hello and offer to help.
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-2.5">
+              {messages.map((message) => {
+                const mine = message.senderId === VIEWER_ID;
+                return (
+                  <li
+                    key={message.id}
+                    className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+                        mine
+                          ? "rounded-br-md bg-primary text-on-primary"
+                          : "rounded-bl-md bg-muted text-foreground"
+                      }`}
+                    >
+                      <p>{message.body}</p>
+                      <p
+                        className={`mt-1 text-[10px] ${
+                          mine ? "text-on-primary/80" : "text-muted-foreground"
+                        }`}
+                      >
+                        {formatInboxTime(message.createdAt)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
 
       <form
         onSubmit={onSend}
@@ -218,13 +248,13 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Write a message…"
-          className="min-h-10 flex-1 rounded-full border border-border bg-muted/40 px-3 text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="min-h-11 flex-1 rounded-full border border-border bg-muted/40 px-3 text-sm text-foreground outline-none transition-colors duration-200 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
         />
         <Button
           type="submit"
           size="icon"
           disabled={!draft.trim()}
-          className="cursor-pointer"
+          className="size-11 cursor-pointer transition-colors duration-200"
           aria-label="Send message"
         >
           <Send aria-hidden />

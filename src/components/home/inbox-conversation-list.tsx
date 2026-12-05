@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  ConversationListSkeleton,
+  ConversationRowSkeleton,
+} from "@/components/home/inbox-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { dicebearUrl } from "@/lib/dicebear";
 import {
@@ -7,7 +11,7 @@ import {
   formatInboxTime,
   type Conversation,
 } from "@/lib/inbox-mock";
-import { LoaderCircle } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -71,8 +75,28 @@ export function InboxConversationList({
     return () => observer.disconnect();
   }, [loadMore, items.length]);
 
+  const initialLoading = loading && items.length === 0;
+
+  if (initialLoading) {
+    return <ConversationListSkeleton count={6} />;
+  }
+
+  if (!loading && items.length === 0) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+        <MessageSquare className="size-8 text-primary" aria-hidden />
+        <p className="mt-3 text-sm font-semibold text-foreground">
+          No conversations yet
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Message someone from a nearby request to start chatting.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col" aria-busy={loading || undefined}>
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-2">
         {items.map((conversation) => {
           const active = conversation.id === activeId;
@@ -81,8 +105,11 @@ export function InboxConversationList({
               <button
                 type="button"
                 onClick={() => onSelect(conversation)}
-                className={`flex w-full cursor-pointer items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors ${
-                  active ? "bg-primary/10" : "hover:bg-muted"
+                aria-current={active ? "true" : undefined}
+                className={`flex min-h-14 w-full cursor-pointer items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  active
+                    ? "bg-primary/10 ring-1 ring-primary/20"
+                    : "hover:bg-muted"
                 }`}
               >
                 <Image
@@ -95,7 +122,13 @@ export function InboxConversationList({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-sm font-semibold text-foreground">
+                    <p
+                      className={`truncate text-sm ${
+                        conversation.unread > 0
+                          ? "font-bold text-foreground"
+                          : "font-semibold text-foreground"
+                      }`}
+                    >
                       {conversation.peer.name}
                     </p>
                     <span className="shrink-0 text-[11px] text-muted-foreground">
@@ -106,7 +139,13 @@ export function InboxConversationList({
                     {conversation.requestTitle}
                   </p>
                   <div className="mt-1 flex items-center gap-2">
-                    <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                    <p
+                      className={`min-w-0 flex-1 truncate text-xs ${
+                        conversation.unread > 0
+                          ? "font-medium text-foreground"
+                          : "text-muted-foreground"
+                      }`}
+                    >
                       {conversation.lastMessage}
                     </p>
                     {conversation.unread > 0 ? (
@@ -120,15 +159,17 @@ export function InboxConversationList({
             </li>
           );
         })}
-        <div ref={sentinelRef} className="flex justify-center py-3">
+        <div ref={sentinelRef} className="py-2">
           {loading ? (
-            <LoaderCircle
-              className="size-4 animate-spin text-muted-foreground"
-              aria-label="Loading conversations"
-            />
+            <div aria-busy="true" aria-label="Loading more conversations">
+              <ConversationRowSkeleton />
+              <ConversationRowSkeleton />
+            </div>
           ) : null}
           {!loading && !hasMore && items.length > 0 ? (
-            <p className="text-xs text-muted-foreground">End of inbox</p>
+            <p className="py-2 text-center text-xs text-muted-foreground">
+              End of inbox
+            </p>
           ) : null}
         </div>
       </ul>
