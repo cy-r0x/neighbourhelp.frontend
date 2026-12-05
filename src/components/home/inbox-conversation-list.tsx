@@ -25,6 +25,7 @@ import {
 
 export type InboxConversationListHandle = {
   upsert: (conversation: Conversation) => void;
+  remove: (conversationId: string) => void;
 };
 
 type InboxConversationListProps = {
@@ -55,6 +56,9 @@ export function InboxConversationList({
         const rest = prev.filter((item) => item.id !== conversation.id);
         return [conversation, ...rest];
       });
+    },
+    remove(conversationId) {
+      setItems((prev) => prev.filter((item) => item.id !== conversationId));
     },
   }));
 

@@ -10,8 +10,22 @@ export const HELP_CATEGORIES = [
 
 export const URGENCY_LEVELS = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
 
+export const REQUEST_STATUSES = [
+  "OPEN",
+  "HELP_OFFERED",
+  "IN_PROGRESS",
+  "RESOLVED",
+  "CANCELLED",
+  "UNDER_REVIEW",
+  "ESCALATED",
+] as const;
+
+export const FEED_RADIUS_KM = [1, 2, 5, 10] as const;
+
 export type HelpCategory = (typeof HELP_CATEGORIES)[number];
 export type Urgency = (typeof URGENCY_LEVELS)[number];
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+export type FeedRadiusKm = (typeof FEED_RADIUS_KM)[number];
 
 export type HelpRequestMedia = {
   id: string;
@@ -57,4 +71,28 @@ export const URGENCY_LABELS: Record<Urgency, string> = {
   MEDIUM: "Medium",
   HIGH: "High",
   URGENT: "Urgent",
+};
+
+export const STATUS_LABELS: Record<RequestStatus, string> = {
+  OPEN: "Open",
+  HELP_OFFERED: "Help offered",
+  IN_PROGRESS: "In progress",
+  RESOLVED: "Resolved",
+  CANCELLED: "Cancelled",
+  UNDER_REVIEW: "Under review",
+  ESCALATED: "Escalated",
+};
+
+export type FeedFilters = {
+  category: HelpCategory | "";
+  urgency: Urgency | "";
+  status: RequestStatus | "ALL" | "";
+  radiusKm: FeedRadiusKm;
+};
+
+export const DEFAULT_FEED_FILTERS: FeedFilters = {
+  category: "",
+  urgency: "",
+  status: "",
+  radiusKm: 5,
 };

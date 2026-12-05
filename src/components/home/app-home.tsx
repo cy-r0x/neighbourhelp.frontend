@@ -13,6 +13,7 @@ type AppHomeProps = {
 export function AppHome({ user }: AppHomeProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openPeerId, setOpenPeerId] = useState<string | null>(null);
+  const [feedRefreshKey, setFeedRefreshKey] = useState(0);
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   function openMobileInbox() {
@@ -50,13 +51,18 @@ export function AppHome({ user }: AppHomeProps) {
         }
       />
       <main className="mx-auto grid w-full max-w-6xl gap-4 px-3 py-4 sm:px-4 sm:py-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-        <NearbyFeed user={user} onMessageAuthor={handleMessageAuthor} />
+        <NearbyFeed
+          user={user}
+          externalRefreshKey={feedRefreshKey}
+          onMessageAuthor={handleMessageAuthor}
+        />
         <InboxPanel
           currentUserId={user.id}
           mobileOpen={mobileOpen}
           onMobileClose={closeMobileInbox}
           openPeerId={openPeerId}
           onOpenPeerHandled={handleOpenPeerHandled}
+          onUserBlocked={() => setFeedRefreshKey((key) => key + 1)}
         />
       </main>
     </div>

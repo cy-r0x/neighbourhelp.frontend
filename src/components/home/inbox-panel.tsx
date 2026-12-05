@@ -28,6 +28,7 @@ type InboxPanelProps = {
   onMobileClose?: () => void;
   openPeerId?: string | null;
   onOpenPeerHandled?: () => void;
+  onUserBlocked?: (peerId: string) => void;
 };
 
 export function InboxPanel({
@@ -36,6 +37,7 @@ export function InboxPanel({
   onMobileClose,
   openPeerId = null,
   onOpenPeerHandled,
+  onUserBlocked,
 }: InboxPanelProps) {
   const [active, setActive] = useState<Conversation | null>(null);
   const [lastActiveId, setLastActiveId] = useState<string | null>(null);
@@ -194,6 +196,12 @@ export function InboxPanel({
               currentUserId={currentUserId}
               onBack={() => setActive(null)}
               onConversationUpdate={handleConversationUpdate}
+              onBlocked={(conversation) => {
+                listHandleRef.current?.remove(conversation.id);
+                setActive(null);
+                setLastActiveId(null);
+                onUserBlocked?.(conversation.peer.id);
+              }}
             />
           ) : (
             <InboxConversationList

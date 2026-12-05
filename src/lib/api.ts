@@ -137,11 +137,19 @@ export type NearbyFeedPost = HelpRequest & {
 export type NearbyFeedPage = {
   items: NearbyFeedPost[];
   nextCursor: string | null;
+  viewerLocation: {
+    latitude: number;
+    longitude: number;
+  };
 };
 
 export async function fetchNearbyHelpRequests(options?: {
   cursor?: string | null;
   limit?: number;
+  category?: string;
+  urgency?: string;
+  status?: string;
+  radiusKm?: number;
 }): Promise<NearbyFeedPage> {
   const token = readAccessTokenSafe();
   if (!token) {
@@ -151,6 +159,10 @@ export async function fetchNearbyHelpRequests(options?: {
   const params = new URLSearchParams();
   if (options?.cursor) params.set("cursor", options.cursor);
   if (options?.limit) params.set("limit", String(options.limit));
+  if (options?.category) params.set("category", options.category);
+  if (options?.urgency) params.set("urgency", options.urgency);
+  if (options?.status) params.set("status", options.status);
+  if (options?.radiusKm) params.set("radiusKm", String(options.radiusKm));
   const query = params.toString();
 
   const response = await fetch(
@@ -167,6 +179,22 @@ export async function fetchNearbyHelpRequests(options?: {
   }
 
   return response.json() as Promise<NearbyFeedPage>;
+}
+
+export async function blockUser(userId: string): Promise<void> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/users/${userId}/block`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
 }
 
 export async function fetchMyHelpRequests(options?: {

@@ -24,14 +24,20 @@ import {
   type ReportReason,
 } from "@/lib/api";
 import type { PublicUser } from "@/lib/auth";
-import type { HelpRequest } from "@/lib/help-request";
+import type { FeedFilters, HelpRequest } from "@/lib/help-request";
 import { AlertCircle, HandHelping, LoaderCircle, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 type FeedListProps = {
   user: PublicUser;
   refreshKey?: number;
+  filters?: FeedFilters;
+  pageSize?: number;
   onMessageAuthor?: (peerId: string) => void;
+  onFeedSnapshot?: (
+    posts: NearbyFeedPost[],
+    viewerLocation: { latitude: number; longitude: number } | null,
+  ) => void;
 };
 
 function toFeedPost(
@@ -52,7 +58,10 @@ function toFeedPost(
 export function FeedList({
   user,
   refreshKey = 0,
+  filters,
+  pageSize = 5,
   onMessageAuthor,
+  onFeedSnapshot,
 }: FeedListProps) {
   const [posts, setPosts] = useState<NearbyFeedPost[]>([]);
   const [hasMore, setHasMore] = useState(true);
@@ -63,6 +72,8 @@ export function FeedList({
   const loadingRef = useRef(false);
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
+  const snapshotRef = useRef(onFeedSnapshot);
+  snapshotRef.current = onFeedSnapshot;
 
   const [editing, setEditing] = useState<NearbyFeedPost | null>(null);
   const [deleting, setDeleting] = useState<NearbyFeedPost | null>(null);
@@ -78,44 +89,56 @@ export function FeedList({
   const displayName =
     user.name?.trim() || user.email.split("@")[0] || "neighbour";
 
-  const loadMore = useCallback(async (reset = false) => {
-    if (loadingRef.current) return;
-    if (!reset && !hasMoreRef.current) return;
+  const loadMore = useCallback(
+    async (reset = false) => {
+      if (loadingRef.current) return;
+      if (!reset && !hasMoreRef.current) return;
 
-    loadingRef.current = true;
-    setLoading(true);
-    setError(null);
+      loadingRef.current = true;
+      setLoading(true);
+      setError(null);
 
-    if (reset) {
-      cursorRef.current = null;
-      hasMoreRef.current = true;
-      setHasMore(true);
-      setPosts([]);
-    }
+      if (reset) {
+        cursorRef.current = null;
+        hasMoreRef.current = true;
+        setHasMore(true);
+        setPosts([]);
+      }
 
-    try {
-      const page = await fetchNearbyHelpRequests({
-        cursor: cursorRef.current,
-        limit: 5,
-      });
-      setPosts((prev) => {
-        const base = reset ? [] : prev;
-        const seen = new Set(base.map((post) => post.id));
-        const next = page.items.filter((post) => !seen.has(post.id));
-        return [...base, ...next];
-      });
-      cursorRef.current = page.nextCursor;
-      hasMoreRef.current = page.nextCursor !== null;
-      setHasMore(page.nextCursor !== null);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Could not load more posts.",
-      );
-    } finally {
-      setLoading(false);
-      loadingRef.current = false;
-    }
-  }, []);
+      try {
+        const page = await fetchNearbyHelpRequests({
+          cursor: cursorRef.current,
+          limit: pageSize,
+          category: filters?.category || undefined,
+          urgency: filters?.urgency || undefined,
+          status: filters?.status || undefined,
+          radiusKm: filters?.radiusKm,
+        });
+        setPosts((prev) => {
+          const base = reset ? [] : prev;
+          const seen = new Set(base.map((post) => post.id));
+          const next = page.items.filter((post) => !seen.has(post.id));
+          const merged = [...base, ...next];
+          snapshotRef.current?.(merged, page.viewerLocation ?? null);
+          return merged;
+        });
+        cursorRef.current = page.nextCursor;
+        hasMoreRef.current = page.nextCursor !== null;
+        setHasMore(page.nextCursor !== null);
+        if (page.items.length === 0 && reset) {
+          snapshotRef.current?.([], page.viewerLocation ?? null);
+        }
+      } catch (err) {
+        setError(
+          err instanceof ApiError ? err.message : "Could not load more posts.",
+        );
+      } finally {
+        setLoading(false);
+        loadingRef.current = false;
+      }
+    },
+    [filters, pageSize],
+  );
 
   useEffect(() => {
     setStarted(false);

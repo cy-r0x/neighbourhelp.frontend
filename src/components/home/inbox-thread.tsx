@@ -3,7 +3,21 @@
 import { MessageThreadSkeleton } from "@/components/home/inbox-skeletons";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   ApiError,
+  blockUser,
   fetchMessages,
   sendMessage,
   type ChatMessage,
@@ -11,7 +25,7 @@ import {
 } from "@/lib/api";
 import { dicebearUrl } from "@/lib/dicebear";
 import { formatInboxTime } from "@/lib/inbox";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Ban, MoreHorizontal, Send } from "lucide-react";
 import Image from "next/image";
 import {
   useCallback,
@@ -26,6 +40,7 @@ type InboxThreadProps = {
   currentUserId: string;
   onBack: () => void;
   onConversationUpdate?: (conversation: Conversation) => void;
+  onBlocked?: (conversation: Conversation) => void;
 };
 
 export function InboxThread({
@@ -33,6 +48,7 @@ export function InboxThread({
   currentUserId,
   onBack,
   onConversationUpdate,
+  onBlocked,
 }: InboxThreadProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(true);
@@ -40,6 +56,9 @@ export function InboxThread({
   const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const [blockError, setBlockError] = useState<string | null>(null);
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
@@ -200,12 +219,40 @@ export function InboxThread({
           unoptimized
           className="size-8 rounded-full bg-muted"
         />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-foreground">
             {conversation.peer.name}
           </p>
           <p className="truncate text-xs text-muted-foreground">Direct message</p>
         </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="size-8 cursor-pointer text-muted-foreground"
+                aria-label="Conversation actions"
+              />
+            }
+          >
+            <MoreHorizontal className="size-4" aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-auto min-w-40">
+            <DropdownMenuItem
+              variant="destructive"
+              className="cursor-pointer gap-2"
+              onClick={() => {
+                setBlockError(null);
+                setBlockOpen(true);
+              }}
+            >
+              <Ban className="size-4" aria-hidden />
+              Block
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {error ? (
@@ -346,6 +393,72 @@ export function InboxThread({
           <Send aria-hidden />
         </Button>
       </form>
+
+      <Dialog
+        open={blockOpen}
+        onOpenChange={(open) => {
+          if (!open && !blocking) {
+            setBlockOpen(false);
+            setBlockError(null);
+          }
+        }}
+      >
+        <DialogContent className="gap-0 p-0 sm:max-w-md">
+          <DialogHeader className="space-y-2 border-b border-border px-5 py-4">
+            <DialogTitle>Block {conversation.peer.name}?</DialogTitle>
+            <DialogDescription>
+              Their posts will disappear from your nearby feed. You can still
+              keep this chat history, but you won’t see new requests from them.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 px-5 py-5">
+            {blockError ? (
+              <p className="text-sm text-destructive" role="alert">
+                {blockError}
+              </p>
+            ) : null}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 cursor-pointer rounded-xl"
+                disabled={blocking}
+                onClick={() => {
+                  setBlockOpen(false);
+                  setBlockError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                className="h-10 cursor-pointer rounded-xl"
+                disabled={blocking}
+                onClick={async () => {
+                  setBlocking(true);
+                  setBlockError(null);
+                  try {
+                    await blockUser(conversation.peer.id);
+                    setBlockOpen(false);
+                    onBlocked?.(conversation);
+                  } catch (err) {
+                    setBlockError(
+                      err instanceof ApiError
+                        ? err.message
+                        : "Could not block user.",
+                    );
+                  } finally {
+                    setBlocking(false);
+                  }
+                }}
+              >
+                {blocking ? "Blocking…" : "Block user"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
