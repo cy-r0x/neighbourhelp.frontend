@@ -19,12 +19,12 @@ export function FeedComposer({ user, onCreated }: FeedComposerProps) {
 
   return (
     <>
-      <Card className="bg-card shadow-sm">
-        <CardContent className="pt-(--card-spacing)">
+      <Card size="sm" className="gap-0 bg-card py-3 shadow-sm">
+        <CardContent className="px-4">
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-xl text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex w-full cursor-pointer items-center gap-3 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Image
               src={dicebearUrl(user.id, 80)}

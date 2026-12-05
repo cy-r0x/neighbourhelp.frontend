@@ -4,6 +4,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -16,9 +23,12 @@ import {
   CATEGORY_LABELS,
   URGENCY_LABELS,
   type HelpCategory,
+  type HelpRequestMedia,
   type Urgency,
 } from "@/lib/help-request";
 import {
+  ChevronLeft,
+  ChevronRight,
   Flag,
   Film,
   HandHelping,
@@ -26,7 +36,9 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
+  X,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 
 type FeedPostCardProps = {
   post: NearbyFeedPost;
@@ -50,6 +62,12 @@ function urgencyClass(urgency: Urgency) {
   }
 }
 
+function mediaGridClass(count: number) {
+  if (count === 1) return "grid-cols-1";
+  if (count === 2) return "grid-cols-2";
+  return "grid-cols-3";
+}
+
 export function FeedPostCard({
   post,
   currentUserId,
@@ -64,152 +82,293 @@ export function FeedPostCard({
     URGENCY_LABELS[post.urgency as Urgency] ?? post.urgency;
   const isOwnPost =
     post.authorId === currentUserId || post.author.id === currentUserId;
+  const media = post.media;
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (previewIndex === null) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "ArrowLeft") {
+        setPreviewIndex((index) =>
+          index === null ? index : (index - 1 + media.length) % media.length,
+        );
+      }
+      if (event.key === "ArrowRight") {
+        setPreviewIndex((index) =>
+          index === null ? index : (index + 1) % media.length,
+        );
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewIndex, media.length]);
+
+  const previewItem: HelpRequestMedia | null =
+    previewIndex === null ? null : (media[previewIndex] ?? null);
 
   return (
-    <Card
-      size="sm"
-      className="gap-0 bg-card py-3 shadow-sm transition-shadow duration-200 hover:shadow-md"
-    >
-      <CardContent className="space-y-3 px-4">
-        <div className="flex items-start gap-3">
-          <img
-            src={dicebearUrl(post.author.id, 80)}
-            alt=""
-            width={40}
-            height={40}
-            className="size-10 shrink-0 rounded-full bg-muted"
-          />
+    <>
+      <Card
+        size="sm"
+        className="gap-0 bg-card py-3 shadow-sm transition-shadow duration-200 hover:shadow-md"
+      >
+        <CardContent className="space-y-3 px-4">
+          <div className="flex items-start gap-3">
+            <img
+              src={dicebearUrl(post.author.id, 80)}
+              alt=""
+              width={40}
+              height={40}
+              className="size-10 shrink-0 rounded-full bg-muted"
+            />
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-foreground">
-                  {post.author.name}
-                </p>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {formatRelativeTime(post.createdAt)} · {post.distanceKm} km ·{" "}
-                  {categoryLabel}
-                </p>
-              </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {post.author.name}
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {formatRelativeTime(post.createdAt)} · {post.distanceKm} km
+                    · {categoryLabel}
+                  </p>
+                </div>
 
-              <div className="flex shrink-0 items-start gap-1.5">
-                <Badge
-                  variant="outline"
-                  className={`mt-0.5 whitespace-nowrap ${urgencyClass(post.urgency as Urgency)}`}
-                >
-                  {urgencyLabel}
-                </Badge>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="size-8 cursor-pointer text-muted-foreground"
-                        aria-label="Post actions"
-                      />
-                    }
+                <div className="flex shrink-0 items-start gap-1.5">
+                  <Badge
+                    variant="outline"
+                    className={`mt-0.5 whitespace-nowrap ${urgencyClass(post.urgency as Urgency)}`}
                   >
-                    <MoreHorizontal className="size-4" aria-hidden />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-auto min-w-40">
-                    {isOwnPost ? (
-                      <>
+                    {urgencyLabel}
+                  </Badge>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-8 cursor-pointer text-muted-foreground"
+                          aria-label="Post actions"
+                        />
+                      }
+                    >
+                      <MoreHorizontal className="size-4" aria-hidden />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-auto min-w-40">
+                      {isOwnPost ? (
+                        <>
+                          <DropdownMenuItem
+                            className="cursor-pointer gap-2"
+                            onClick={() => onEdit?.(post)}
+                          >
+                            <Pencil className="size-4" aria-hidden />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            className="cursor-pointer gap-2"
+                            onClick={() => onDelete?.(post)}
+                          >
+                            <Trash2 className="size-4" aria-hidden />
+                            Delete
+                          </DropdownMenuItem>
+                        </>
+                      ) : (
                         <DropdownMenuItem
                           className="cursor-pointer gap-2"
-                          onClick={() => onEdit?.(post)}
+                          onClick={() => onReport?.(post)}
                         >
-                          <Pencil className="size-4" aria-hidden />
-                          Edit
+                          <Flag className="size-4" aria-hidden />
+                          Report
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          variant="destructive"
-                          className="cursor-pointer gap-2"
-                          onClick={() => onDelete?.(post)}
-                        >
-                          <Trash2 className="size-4" aria-hidden />
-                          Delete
-                        </DropdownMenuItem>
-                      </>
-                    ) : (
-                      <DropdownMenuItem
-                        className="cursor-pointer gap-2"
-                        onClick={() => onReport?.(post)}
-                      >
-                        <Flag className="size-4" aria-hidden />
-                        Report
-                      </DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="space-y-1.5">
-          <h3 className="text-sm font-semibold text-foreground">{post.title}</h3>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
-            {post.description}
-          </p>
-        </div>
+          <div className="space-y-1.5">
+            <h3 className="text-sm font-semibold text-foreground">
+              {post.title}
+            </h3>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+              {post.description}
+            </p>
+          </div>
 
-        {post.media.length > 0 ? (
-          <ul className="grid grid-cols-3 gap-2">
-            {post.media.slice(0, 3).map((item) => (
-              <li
-                key={item.id}
-                className="relative aspect-square overflow-hidden rounded-xl bg-muted ring-1 ring-border"
+          {media.length > 0 ? (
+            <ul
+              className={`grid max-w-md gap-2 ${mediaGridClass(Math.min(media.length, 3))}`}
+            >
+              {media.slice(0, 3).map((item, index) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewIndex(index)}
+                    className={`relative w-full cursor-pointer overflow-hidden rounded-xl bg-muted ring-1 ring-border transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                      media.length === 1 ? "aspect-4/3" : "aspect-square"
+                    }`}
+                    aria-label={
+                      item.kind === "VIDEO"
+                        ? "Preview video"
+                        : "Preview image"
+                    }
+                  >
+                    {item.kind === "VIDEO" ? (
+                      <>
+                        <video
+                          src={item.url}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="size-full object-cover"
+                        />
+                        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-black/65 to-transparent px-2 pb-1.5 pt-5 text-[10px] font-medium text-white">
+                          <Film className="size-3" aria-hidden />
+                          Video
+                        </span>
+                      </>
+                    ) : (
+                      <img
+                        src={item.url}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    )}
+                    {index === 2 && media.length > 3 ? (
+                      <span className="absolute inset-0 flex items-center justify-center bg-foreground/55 text-sm font-semibold text-white">
+                        +{media.length - 3}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {!isOwnPost ? (
+            <div className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+                onClick={() => onMessage?.(post)}
               >
-                {item.kind === "VIDEO" ? (
-                  <>
-                    <video
-                      src={item.url}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="size-full object-cover"
-                    />
-                    <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-black/65 to-transparent px-2 pb-1.5 pt-5 text-[10px] font-medium text-white">
-                      <Film className="size-3" aria-hidden />
-                      Video
-                    </span>
-                  </>
+                <MessageSquare aria-hidden />
+                Send message
+              </Button>
+              <Button
+                type="button"
+                className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+              >
+                <HandHelping aria-hidden />
+                Offer help
+              </Button>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={previewIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setPreviewIndex(null);
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="gap-0 overflow-hidden border-none bg-transparent p-0 shadow-none sm:max-w-3xl"
+        >
+          <DialogHeader className="sr-only">
+            <DialogTitle>Media preview</DialogTitle>
+            <DialogDescription>
+              Full-size preview of the selected post media.
+            </DialogDescription>
+          </DialogHeader>
+
+          {previewItem ? (
+            <div className="relative overflow-hidden rounded-2xl bg-foreground/95">
+              <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                <p className="text-xs font-medium text-white/80">
+                  {previewIndex! + 1} / {media.length}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-8 cursor-pointer text-white hover:bg-white/10 hover:text-white"
+                  aria-label="Close preview"
+                  onClick={() => setPreviewIndex(null)}
+                >
+                  <X className="size-4" aria-hidden />
+                </Button>
+              </div>
+
+              <div className="relative flex min-h-[50svh] items-center justify-center px-3 pb-3">
+                {media.length > 1 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute left-3 z-10 size-10 cursor-pointer rounded-full bg-black/35 text-white hover:bg-black/50 hover:text-white"
+                    aria-label="Previous media"
+                    onClick={() =>
+                      setPreviewIndex(
+                        (index) =>
+                          index === null
+                            ? 0
+                            : (index - 1 + media.length) % media.length,
+                      )
+                    }
+                  >
+                    <ChevronLeft aria-hidden />
+                  </Button>
+                ) : null}
+
+                {previewItem.kind === "VIDEO" ? (
+                  <video
+                    key={previewItem.id}
+                    src={previewItem.url}
+                    controls
+                    autoPlay
+                    playsInline
+                    className="max-h-[70svh] w-full rounded-xl object-contain"
+                  />
                 ) : (
                   <img
-                    src={item.url}
+                    key={previewItem.id}
+                    src={previewItem.url}
                     alt=""
-                    className="size-full object-cover"
+                    className="max-h-[70svh] w-full rounded-xl object-contain"
                   />
                 )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
 
-        {!isOwnPost ? (
-          <div className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
-              onClick={() => onMessage?.(post)}
-            >
-              <MessageSquare aria-hidden />
-              Send message
-            </Button>
-            <Button
-              type="button"
-              className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
-            >
-              <HandHelping aria-hidden />
-              Offer help
-            </Button>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+                {media.length > 1 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-3 z-10 size-10 cursor-pointer rounded-full bg-black/35 text-white hover:bg-black/50 hover:text-white"
+                    aria-label="Next media"
+                    onClick={() =>
+                      setPreviewIndex(
+                        (index) =>
+                          index === null ? 0 : (index + 1) % media.length,
+                      )
+                    }
+                  >
+                    <ChevronRight aria-hidden />
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

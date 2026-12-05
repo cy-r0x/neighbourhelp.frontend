@@ -156,25 +156,31 @@ export function InboxPanel({
         aria-labelledby={titleId}
       >
         <Card className="flex h-full min-h-0 w-full flex-col gap-0 overflow-hidden py-0 shadow-sm">
-          <CardHeader className="items-center border-b px-4 py-3">
-            <CardTitle id={titleId} className="text-base font-semibold">
-              Inbox
-            </CardTitle>
-            {onMobileClose ? (
-              <CardAction className="self-center lg:hidden">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={onMobileClose}
-                  className="cursor-pointer transition-colors duration-200"
-                  aria-label="Close inbox"
-                >
-                  <X aria-hidden />
-                </Button>
-              </CardAction>
-            ) : null}
-          </CardHeader>
+          {!active ? (
+            <CardHeader className="items-center border-b px-4 py-3">
+              <CardTitle id={titleId} className="text-base font-semibold">
+                Inbox
+              </CardTitle>
+              {onMobileClose ? (
+                <CardAction className="self-center lg:hidden">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={onMobileClose}
+                    className="cursor-pointer transition-colors duration-200"
+                    aria-label="Close inbox"
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </CardAction>
+              ) : null}
+            </CardHeader>
+          ) : (
+            <span id={titleId} className="sr-only">
+              Conversation with {active.peer.name}
+            </span>
+          )}
 
           {openError ? (
             <p
@@ -197,9 +203,17 @@ export function InboxPanel({
               onBack={() => setActive(null)}
               onConversationUpdate={handleConversationUpdate}
               onBlocked={(conversation) => {
-                listHandleRef.current?.remove(conversation.id);
-                setActive(null);
-                setLastActiveId(null);
+                const next = {
+                  ...conversation,
+                  youBlocked: true,
+                };
+                listHandleRef.current?.upsert(next);
+                setActive(next);
+                onUserBlocked?.(conversation.peer.id);
+              }}
+              onUnblocked={(conversation) => {
+                listHandleRef.current?.upsert(conversation);
+                setActive(conversation);
                 onUserBlocked?.(conversation.peer.id);
               }}
             />

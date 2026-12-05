@@ -20,6 +20,7 @@ import {
   blockUser,
   fetchMessages,
   sendMessage,
+  unblockUser,
   type ChatMessage,
   type Conversation,
 } from "@/lib/api";
@@ -41,6 +42,7 @@ type InboxThreadProps = {
   onBack: () => void;
   onConversationUpdate?: (conversation: Conversation) => void;
   onBlocked?: (conversation: Conversation) => void;
+  onUnblocked?: (conversation: Conversation) => void;
 };
 
 export function InboxThread({
@@ -49,6 +51,7 @@ export function InboxThread({
   onBack,
   onConversationUpdate,
   onBlocked,
+  onUnblocked,
 }: InboxThreadProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(true);
@@ -58,7 +61,11 @@ export function InboxThread({
   const [error, setError] = useState<string | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
   const [blocking, setBlocking] = useState(false);
+  const [unblocking, setUnblocking] = useState(false);
   const [blockError, setBlockError] = useState<string | null>(null);
+  const youBlocked = conversation.youBlocked;
+  const blockedByPeer = conversation.blockedByPeer;
+  const canReply = !youBlocked && !blockedByPeer;
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
@@ -225,34 +232,36 @@ export function InboxThread({
           </p>
           <p className="truncate text-xs text-muted-foreground">Direct message</p>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="size-8 cursor-pointer text-muted-foreground"
-                aria-label="Conversation actions"
-              />
-            }
-          >
-            <MoreHorizontal className="size-4" aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-auto min-w-40">
-            <DropdownMenuItem
-              variant="destructive"
-              className="cursor-pointer gap-2"
-              onClick={() => {
-                setBlockError(null);
-                setBlockOpen(true);
-              }}
+        {!youBlocked ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-8 cursor-pointer text-muted-foreground"
+                  aria-label="Conversation actions"
+                />
+              }
             >
-              <Ban className="size-4" aria-hidden />
-              Block
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <MoreHorizontal className="size-4" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto min-w-40">
+              <DropdownMenuItem
+                variant="destructive"
+                className="cursor-pointer gap-2"
+                onClick={() => {
+                  setBlockError(null);
+                  setBlockOpen(true);
+                }}
+              >
+                <Ban className="size-4" aria-hidden />
+                Block
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
       </div>
 
       {error ? (
@@ -371,28 +380,69 @@ export function InboxThread({
         </div>
       )}
 
-      <form
-        onSubmit={onSend}
-        className="flex items-center gap-2 border-t border-border px-3 py-2.5"
-      >
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="Write a message…"
-          maxLength={2000}
-          disabled={sending}
-          className="min-h-11 flex-1 rounded-full border border-border bg-muted/40 px-3 text-sm text-foreground outline-none transition-colors duration-200 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
-        />
-        <Button
-          type="submit"
-          size="icon"
-          disabled={!draft.trim() || sending}
-          className="size-11 cursor-pointer transition-colors duration-200"
-          aria-label="Send message"
+      {youBlocked ? (
+        <div className="flex items-center gap-3 border-t border-border px-3 py-3">
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+            You have blocked this person
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-9 shrink-0 cursor-pointer rounded-full px-3"
+            disabled={unblocking}
+            onClick={async () => {
+              setUnblocking(true);
+              setError(null);
+              try {
+                await unblockUser(conversation.peer.id);
+                const next = { ...conversation, youBlocked: false };
+                onConversationUpdate?.(next);
+                onUnblocked?.(next);
+              } catch (err) {
+                setError(
+                  err instanceof ApiError
+                    ? err.message
+                    : "Could not unblock user.",
+                );
+              } finally {
+                setUnblocking(false);
+              }
+            }}
+          >
+            {unblocking ? "Unblocking…" : "Unblock"}
+          </Button>
+        </div>
+      ) : blockedByPeer ? (
+        <div className="border-t border-border px-3 py-3">
+          <p className="text-center text-sm text-muted-foreground">
+            You can&apos;t reply to this conversation
+          </p>
+        </div>
+      ) : (
+        <form
+          onSubmit={onSend}
+          className="flex items-center gap-2 border-t border-border px-3 py-2.5"
         >
-          <Send aria-hidden />
-        </Button>
-      </form>
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Write a message…"
+            maxLength={2000}
+            disabled={sending || !canReply}
+            className="min-h-11 flex-1 rounded-full border border-border bg-muted/40 px-3 text-sm text-foreground outline-none transition-colors duration-200 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
+          />
+          <Button
+            type="submit"
+            size="icon"
+            disabled={!draft.trim() || sending || !canReply}
+            className="size-11 cursor-pointer transition-colors duration-200"
+            aria-label="Send message"
+          >
+            <Send aria-hidden />
+          </Button>
+        </form>
+      )}
 
       <Dialog
         open={blockOpen}

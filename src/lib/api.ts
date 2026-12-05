@@ -197,6 +197,22 @@ export async function blockUser(userId: string): Promise<void> {
   }
 }
 
+export async function unblockUser(userId: string): Promise<void> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/users/${userId}/block`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+}
+
 export async function fetchMyHelpRequests(options?: {
   cursor?: string | null;
   limit?: number;
@@ -329,6 +345,8 @@ export type Conversation = {
   lastMessage: string;
   updatedAt: string;
   unread: number;
+  youBlocked: boolean;
+  blockedByPeer: boolean;
   cursor: string;
 };
 
