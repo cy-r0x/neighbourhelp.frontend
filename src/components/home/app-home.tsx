@@ -6,6 +6,13 @@ import { NearbyFeed } from "@/components/home/nearby-feed";
 import type { PublicUser } from "@/lib/auth";
 import { useCallback, useRef, useState } from "react";
 
+type OfferChangePayload = {
+  helpRequestId: string;
+  offerId: string;
+  action: "accept" | "deny";
+  helperName: string;
+};
+
 type AppHomeProps = {
   user: PublicUser;
 };
@@ -14,6 +21,7 @@ export function AppHome({ user }: AppHomeProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openPeerId, setOpenPeerId] = useState<string | null>(null);
   const [feedRefreshKey, setFeedRefreshKey] = useState(0);
+  const [offerPatch, setOfferPatch] = useState<OfferChangePayload | null>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   function openMobileInbox() {
@@ -54,6 +62,8 @@ export function AppHome({ user }: AppHomeProps) {
         <NearbyFeed
           user={user}
           externalRefreshKey={feedRefreshKey}
+          offerPatch={offerPatch}
+          onOfferPatchApplied={() => setOfferPatch(null)}
           onMessageAuthor={handleMessageAuthor}
         />
         <InboxPanel
@@ -63,6 +73,10 @@ export function AppHome({ user }: AppHomeProps) {
           openPeerId={openPeerId}
           onOpenPeerHandled={handleOpenPeerHandled}
           onUserBlocked={() => setFeedRefreshKey((key) => key + 1)}
+          onOffersChanged={(payload) => {
+            setOfferPatch(payload);
+            setFeedRefreshKey((key) => key + 1);
+          }}
         />
       </main>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { InboxPeerOffers } from "@/components/home/inbox-peer-offers";
 import { MessageThreadSkeleton } from "@/components/home/inbox-skeletons";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +44,12 @@ type InboxThreadProps = {
   onConversationUpdate?: (conversation: Conversation) => void;
   onBlocked?: (conversation: Conversation) => void;
   onUnblocked?: (conversation: Conversation) => void;
+  onOffersChanged?: (payload: {
+    helpRequestId: string;
+    offerId: string;
+    action: "accept" | "deny";
+    helperName: string;
+  }) => void;
 };
 
 export function InboxThread({
@@ -52,6 +59,7 @@ export function InboxThread({
   onConversationUpdate,
   onBlocked,
   onUnblocked,
+  onOffersChanged,
 }: InboxThreadProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(true);
@@ -206,14 +214,14 @@ export function InboxThread({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-3">
         <Button
           ref={backRef}
           type="button"
           variant="ghost"
           size="icon"
           onClick={onBack}
-          className="size-11 cursor-pointer"
+          className="size-9 shrink-0 cursor-pointer"
           aria-label="Back to conversations"
         >
           <ArrowLeft aria-hidden />
@@ -269,6 +277,12 @@ export function InboxThread({
           {error}
         </p>
       ) : null}
+
+      <InboxPeerOffers
+        peerId={conversation.peer.id}
+        peerName={conversation.peer.name}
+        onChanged={onOffersChanged}
+      />
 
       {initialLoading ? (
         <MessageThreadSkeleton />
@@ -382,7 +396,7 @@ export function InboxThread({
 
       {youBlocked ? (
         <div className="flex items-center gap-3 border-t border-border px-3 py-3">
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+          <p className="min-w-0 flex-1 text-sm leading-none text-muted-foreground">
             You have blocked this person
           </p>
           <Button
@@ -415,14 +429,14 @@ export function InboxThread({
         </div>
       ) : blockedByPeer ? (
         <div className="border-t border-border px-3 py-3">
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-sm leading-none text-muted-foreground">
             You can&apos;t reply to this conversation
           </p>
         </div>
       ) : (
         <form
           onSubmit={onSend}
-          className="flex items-center gap-2 border-t border-border px-3 py-2.5"
+          className="flex items-center gap-2 border-t border-border px-3 py-3"
         >
           <input
             value={draft}
@@ -430,13 +444,13 @@ export function InboxThread({
             placeholder="Write a message…"
             maxLength={2000}
             disabled={sending || !canReply}
-            className="min-h-11 flex-1 rounded-full border border-border bg-muted/40 px-3 text-sm text-foreground outline-none transition-colors duration-200 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
+            className="h-9 min-h-9 flex-1 rounded-full border border-border bg-muted/40 px-3 text-sm text-foreground outline-none transition-colors duration-200 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
           />
           <Button
             type="submit"
             size="icon"
             disabled={!draft.trim() || sending || !canReply}
-            className="size-11 cursor-pointer transition-colors duration-200"
+            className="size-9 shrink-0 cursor-pointer transition-colors duration-200"
             aria-label="Send message"
           >
             <Send aria-hidden />

@@ -30,12 +30,21 @@ const FeedMapDynamic = dynamic(
 type NearbyFeedProps = {
   user: PublicUser;
   externalRefreshKey?: number;
+  offerPatch?: {
+    helpRequestId: string;
+    offerId: string;
+    action: "accept" | "deny";
+    helperName: string;
+  } | null;
+  onOfferPatchApplied?: () => void;
   onMessageAuthor?: (peerId: string) => void;
 };
 
 export function NearbyFeed({
   user,
   externalRefreshKey = 0,
+  offerPatch = null,
+  onOfferPatchApplied,
   onMessageAuthor,
 }: NearbyFeedProps) {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -85,6 +94,8 @@ export function NearbyFeed({
           refreshKey={refreshKey + externalRefreshKey}
           filters={filters}
           pageSize={view === "map" ? 40 : 5}
+          offerPatch={offerPatch}
+          onOfferPatchApplied={onOfferPatchApplied}
           onMessageAuthor={onMessageAuthor}
           onFeedSnapshot={(posts, location) => {
             setMapPosts(posts);

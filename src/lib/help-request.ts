@@ -37,6 +37,22 @@ export type HelpRequestMedia = {
   createdAt: string;
 };
 
+export const OFFER_STATUSES = [
+  "PENDING",
+  "ACCEPTED",
+  "DENIED",
+  "WITHDRAWN",
+] as const;
+
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
+export type OfferSummary = {
+  id: string;
+  status: OfferStatus;
+  helperId: string;
+  helperName?: string;
+};
+
 export type HelpRequest = {
   id: string;
   title: string;
@@ -54,6 +70,27 @@ export type HelpRequest = {
   media: HelpRequestMedia[];
   createdAt: string;
   updatedAt: string;
+  offerCount?: number;
+  myOffer?: OfferSummary | null;
+  acceptedOffer?: OfferSummary | null;
+};
+
+export type HelpOffer = {
+  id: string;
+  helpRequestId: string;
+  status: OfferStatus;
+  helper: { id: string; name: string };
+  post: { id: string; title: string; status: string };
+  createdAt: string;
+  updatedAt: string;
+  cursor: string;
+};
+
+export const OFFER_STATUS_LABELS: Record<OfferStatus, string> = {
+  PENDING: "Pending",
+  ACCEPTED: "Accepted",
+  DENIED: "Denied",
+  WITHDRAWN: "Withdrawn",
 };
 
 export const CATEGORY_LABELS: Record<HelpCategory, string> = {

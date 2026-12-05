@@ -4,7 +4,7 @@ import { AppLogo } from "@/components/brand/app-logo";
 import { Button } from "@/components/ui/button";
 import { clearAuthSession, type PublicUser } from "@/lib/auth";
 import { dicebearUrl } from "@/lib/dicebear";
-import { FileText, LogOut, UserRound } from "lucide-react";
+import { FileText, HandHelping, LogOut, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -38,6 +38,17 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {trailing}
+          <Link
+            href="/offers"
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+              pathname === "/offers"
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            <HandHelping className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Offers</span>
+          </Link>
           <Link
             href="/my-posts"
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${

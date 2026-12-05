@@ -16,14 +16,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { NearbyFeedPost } from "@/lib/api";
+import {
+  ApiError,
+  createOffer,
+  markOnMyWay,
+  withdrawOffer,
+  type NearbyFeedPost,
+} from "@/lib/api";
 import { dicebearUrl } from "@/lib/dicebear";
 import { formatRelativeTime } from "@/lib/feed-mock";
 import {
   CATEGORY_LABELS,
+  STATUS_LABELS,
   URGENCY_LABELS,
   type HelpCategory,
   type HelpRequestMedia,
+  type OfferSummary,
+  type RequestStatus,
   type Urgency,
 } from "@/lib/help-request";
 import {
@@ -32,12 +41,15 @@ import {
   Flag,
   Film,
   HandHelping,
+  LoaderCircle,
   MessageSquare,
   MoreHorizontal,
+  Navigation,
   Pencil,
   Trash2,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type FeedPostCardProps = {
@@ -47,6 +59,7 @@ type FeedPostCardProps = {
   onDelete?: (post: NearbyFeedPost) => void;
   onReport?: (post: NearbyFeedPost) => void;
   onMessage?: (post: NearbyFeedPost) => void;
+  onPostPatch?: (post: NearbyFeedPost) => void;
 };
 
 function urgencyClass(urgency: Urgency) {
@@ -75,15 +88,41 @@ export function FeedPostCard({
   onDelete,
   onReport,
   onMessage,
+  onPostPatch,
 }: FeedPostCardProps) {
   const categoryLabel =
     CATEGORY_LABELS[post.category as HelpCategory] ?? post.category;
   const urgencyLabel =
     URGENCY_LABELS[post.urgency as Urgency] ?? post.urgency;
+  const statusLabel =
+    STATUS_LABELS[post.status as RequestStatus] ?? post.status;
   const isOwnPost =
     post.authorId === currentUserId || post.author.id === currentUserId;
   const media = post.media;
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const [myOffer, setMyOffer] = useState<OfferSummary | null>(
+    post.myOffer ?? null,
+  );
+  const [acceptedOffer, setAcceptedOffer] = useState<OfferSummary | null>(
+    post.acceptedOffer ?? null,
+  );
+  const [status, setStatus] = useState(post.status);
+  const [offerCount, setOfferCount] = useState(post.offerCount ?? 0);
+  const [offerBusy, setOfferBusy] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMyOffer(post.myOffer ?? null);
+    setAcceptedOffer(post.acceptedOffer ?? null);
+    setStatus(post.status);
+    setOfferCount(post.offerCount ?? 0);
+  }, [
+    post.id,
+    post.myOffer,
+    post.acceptedOffer,
+    post.status,
+    post.offerCount,
+  ]);
 
   useEffect(() => {
     if (previewIndex === null) return;
@@ -134,13 +173,19 @@ export function FeedPostCard({
                   </p>
                 </div>
 
-                <div className="flex shrink-0 items-start gap-1.5">
-                  <Badge
-                    variant="outline"
-                    className={`mt-0.5 whitespace-nowrap ${urgencyClass(post.urgency as Urgency)}`}
-                  >
-                    {urgencyLabel}
-                  </Badge>
+              <div className="flex shrink-0 flex-wrap items-start justify-end gap-1.5">
+                <Badge
+                  variant="outline"
+                  className="mt-0.5 whitespace-nowrap border-border bg-muted/50 text-muted-foreground"
+                >
+                  {statusLabel}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={`mt-0.5 whitespace-nowrap ${urgencyClass(post.urgency as Urgency)}`}
+                >
+                  {urgencyLabel}
+                </Badge>
 
                   <DropdownMenu>
                     <DropdownMenuTrigger
@@ -250,7 +295,31 @@ export function FeedPostCard({
             </ul>
           ) : null}
 
-          {!isOwnPost ? (
+          {offerError ? (
+            <p className="text-xs text-destructive" role="alert">
+              {offerError}
+            </p>
+          ) : null}
+
+          {isOwnPost ? (
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+              <p className="text-xs text-muted-foreground">
+                {acceptedOffer
+                  ? status === "IN_PROGRESS"
+                    ? `${acceptedOffer.helperName ?? "Helper"} is on the way`
+                    : `Accepted: ${acceptedOffer.helperName ?? "helper"}`
+                  : offerCount > 0
+                    ? `${offerCount} pending offer${offerCount === 1 ? "" : "s"}`
+                    : "No pending offers yet"}
+              </p>
+              <Link
+                href="/offers"
+                className="inline-flex h-9 cursor-pointer items-center rounded-full border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                View offers
+              </Link>
+            </div>
+          ) : (
             <div className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row">
               <Button
                 type="button"
@@ -261,15 +330,150 @@ export function FeedPostCard({
                 <MessageSquare aria-hidden />
                 Send message
               </Button>
-              <Button
-                type="button"
-                className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
-              >
-                <HandHelping aria-hidden />
-                Offer help
-              </Button>
+
+              {myOffer?.status === "ACCEPTED" && status !== "IN_PROGRESS" ? (
+                <Button
+                  type="button"
+                  className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+                  disabled={offerBusy}
+                  onClick={async () => {
+                    if (!myOffer) return;
+                    setOfferBusy(true);
+                    setOfferError(null);
+                    try {
+                      const result = await markOnMyWay(post.id, myOffer.id);
+                      const next = {
+                        ...post,
+                        status: result.status,
+                        myOffer,
+                      };
+                      setStatus(result.status);
+                      onPostPatch?.(next);
+                    } catch (err) {
+                      setOfferError(
+                        err instanceof ApiError
+                          ? err.message
+                          : "Could not update status.",
+                      );
+                    } finally {
+                      setOfferBusy(false);
+                    }
+                  }}
+                >
+                  {offerBusy ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Navigation aria-hidden />
+                  )}
+                  On my way
+                </Button>
+              ) : myOffer?.status === "PENDING" ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+                  disabled={offerBusy}
+                  onClick={async () => {
+                    setOfferBusy(true);
+                    setOfferError(null);
+                    try {
+                      await withdrawOffer(post.id);
+                      setMyOffer(null);
+                      setOfferCount((count) => Math.max(0, count - 1));
+                      onPostPatch?.({
+                        ...post,
+                        myOffer: null,
+                        offerCount: Math.max(0, offerCount - 1),
+                        status:
+                          offerCount <= 1 && status === "HELP_OFFERED"
+                            ? "OPEN"
+                            : status,
+                      });
+                      if (offerCount <= 1 && status === "HELP_OFFERED") {
+                        setStatus("OPEN");
+                      }
+                    } catch (err) {
+                      setOfferError(
+                        err instanceof ApiError
+                          ? err.message
+                          : "Could not withdraw offer.",
+                      );
+                    } finally {
+                      setOfferBusy(false);
+                    }
+                  }}
+                >
+                  {offerBusy ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    <HandHelping aria-hidden />
+                  )}
+                  Withdraw offer
+                </Button>
+              ) : status === "IN_PROGRESS" &&
+                myOffer?.status === "ACCEPTED" ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11 min-h-11 flex-1 cursor-default gap-2"
+                  disabled
+                >
+                  In progress
+                </Button>
+              ) : ["IN_PROGRESS", "RESOLVED", "CANCELLED"].includes(status) ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11 min-h-11 flex-1 cursor-default gap-2"
+                  disabled
+                >
+                  {statusLabel}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+                  disabled={offerBusy}
+                  onClick={async () => {
+                    setOfferBusy(true);
+                    setOfferError(null);
+                    try {
+                      const offer = await createOffer(post.id);
+                      const summary: OfferSummary = {
+                        id: offer.id,
+                        status: offer.status,
+                        helperId: offer.helper.id,
+                      };
+                      setMyOffer(summary);
+                      setStatus("HELP_OFFERED");
+                      setOfferCount((count) => count + 1);
+                      onPostPatch?.({
+                        ...post,
+                        myOffer: summary,
+                        status: "HELP_OFFERED",
+                        offerCount: offerCount + 1,
+                      });
+                    } catch (err) {
+                      setOfferError(
+                        err instanceof ApiError
+                          ? err.message
+                          : "Could not offer help.",
+                      );
+                    } finally {
+                      setOfferBusy(false);
+                    }
+                  }}
+                >
+                  {offerBusy ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    <HandHelping aria-hidden />
+                  )}
+                  Offer help
+                </Button>
+              )}
             </div>
-          ) : null}
+          )}
         </CardContent>
       </Card>
 

@@ -33,6 +33,13 @@ type FeedListProps = {
   refreshKey?: number;
   filters?: FeedFilters;
   pageSize?: number;
+  offerPatch?: {
+    helpRequestId: string;
+    offerId: string;
+    action: "accept" | "deny";
+    helperName: string;
+  } | null;
+  onOfferPatchApplied?: () => void;
   onMessageAuthor?: (peerId: string) => void;
   onFeedSnapshot?: (
     posts: NearbyFeedPost[],
@@ -60,6 +67,8 @@ export function FeedList({
   refreshKey = 0,
   filters,
   pageSize = 5,
+  offerPatch = null,
+  onOfferPatchApplied,
   onMessageAuthor,
   onFeedSnapshot,
 }: FeedListProps) {
@@ -149,6 +158,36 @@ export function FeedList({
     setStarted(true);
     void loadMore(refreshKey > 0);
   }, [started, loadMore, refreshKey]);
+
+  useEffect(() => {
+    if (!offerPatch) return;
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== offerPatch.helpRequestId) return post;
+        if (offerPatch.action === "accept") {
+          return {
+            ...post,
+            offerCount: 0,
+            acceptedOffer: {
+              id: offerPatch.offerId,
+              status: "ACCEPTED",
+              helperId: "",
+              helperName: offerPatch.helperName,
+            },
+            status:
+              post.status === "OPEN" || post.status === "HELP_OFFERED"
+                ? "HELP_OFFERED"
+                : post.status,
+          };
+        }
+        return {
+          ...post,
+          offerCount: Math.max(0, (post.offerCount ?? 1) - 1),
+        };
+      }),
+    );
+    onOfferPatchApplied?.();
+  }, [offerPatch, onOfferPatchApplied]);
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -259,6 +298,11 @@ export function FeedList({
             }}
             onMessage={(item) => {
               onMessageAuthor?.(item.author.id);
+            }}
+            onPostPatch={(next) => {
+              setPosts((prev) =>
+                prev.map((item) => (item.id === next.id ? { ...item, ...next } : item)),
+              );
             }}
           />
         ))}

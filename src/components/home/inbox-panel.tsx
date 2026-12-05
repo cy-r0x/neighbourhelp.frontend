@@ -29,6 +29,12 @@ type InboxPanelProps = {
   openPeerId?: string | null;
   onOpenPeerHandled?: () => void;
   onUserBlocked?: (peerId: string) => void;
+  onOffersChanged?: (payload: {
+    helpRequestId: string;
+    offerId: string;
+    action: "accept" | "deny";
+    helperName: string;
+  }) => void;
 };
 
 export function InboxPanel({
@@ -38,6 +44,7 @@ export function InboxPanel({
   openPeerId = null,
   onOpenPeerHandled,
   onUserBlocked,
+  onOffersChanged,
 }: InboxPanelProps) {
   const [active, setActive] = useState<Conversation | null>(null);
   const [lastActiveId, setLastActiveId] = useState<string | null>(null);
@@ -216,6 +223,7 @@ export function InboxPanel({
                 setActive(conversation);
                 onUserBlocked?.(conversation.peer.id);
               }}
+              onOffersChanged={onOffersChanged}
             />
           ) : (
             <InboxConversationList

@@ -3,7 +3,12 @@ import {
   type AuthResponse,
   type PublicUser,
 } from "@/lib/auth";
-import type { HelpCategory, HelpRequest, Urgency } from "@/lib/help-request";
+import type {
+  HelpCategory,
+  HelpOffer,
+  HelpRequest,
+  Urgency,
+} from "@/lib/help-request";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -473,6 +478,173 @@ export async function sendMessage(
   }
 
   return response.json() as Promise<ChatMessage>;
+}
+
+export type HelpOfferPage = {
+  items: HelpOffer[];
+  nextCursor: string | null;
+};
+
+export async function createOffer(helpRequestId: string): Promise<HelpOffer> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/help-requests/${helpRequestId}/offers`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpOffer>;
+}
+
+export async function withdrawOffer(helpRequestId: string): Promise<void> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/help-requests/${helpRequestId}/offers/me`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+}
+
+export async function listReceivedOffers(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<HelpOfferPage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/help-requests/offers/received${query ? `?${query}` : ""}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpOfferPage>;
+}
+
+export async function listOffersFromPeer(
+  peerId: string,
+): Promise<HelpOffer[]> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/help-requests/offers/from/${peerId}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpOffer[]>;
+}
+
+export async function acceptOffer(
+  helpRequestId: string,
+  offerId: string,
+): Promise<HelpOffer> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/help-requests/${helpRequestId}/offers/${offerId}/accept`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpOffer>;
+}
+
+export async function denyOffer(
+  helpRequestId: string,
+  offerId: string,
+): Promise<HelpOffer> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/help-requests/${helpRequestId}/offers/${offerId}/deny`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpOffer>;
+}
+
+export async function markOnMyWay(
+  helpRequestId: string,
+  offerId: string,
+): Promise<{ ok: true; status: string }> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/help-requests/${helpRequestId}/offers/${offerId}/on-my-way`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<{ ok: true; status: string }>;
 }
 
 export async function updateCurrentUser(payload: {
