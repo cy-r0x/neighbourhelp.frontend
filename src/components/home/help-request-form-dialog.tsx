@@ -75,7 +75,6 @@ export function HelpRequestFormDialog({
   onSuccess,
 }: HelpRequestFormDialogProps) {
   const t = useT();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pickingFileRef = useRef(false);
   const wasOpenRef = useRef(false);
   const isEdit = mode === "edit";
@@ -154,12 +153,6 @@ export function HelpRequestFormDialog({
     // Keep dialog open while native file picker / map modal has focus.
     if (!next && (submitting || mapOpen || pickingFileRef.current)) return;
     onOpenChange(next);
-  }
-
-  function openFilePicker() {
-    if (submitting || isEdit) return;
-    pickingFileRef.current = true;
-    fileInputRef.current?.click();
   }
 
   function useMyLocation() {
@@ -326,31 +319,41 @@ export function HelpRequestFormDialog({
               <div className="space-y-3">
                 {!isEdit ? (
                   <>
-                    {/* sr-only (not display:none) so Chromium allows programmatic .click() */}
+                    {/*
+                      Keep input out of overflow:hidden ancestors and drive it via
+                      <label htmlFor> — programmatic .click() fails inside Base UI dialogs
+                      after the first pick.
+                    */}
                     <input
-                      ref={fileInputRef}
+                      id="help-request-media"
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
                       multiple
-                      className="sr-only"
+                      className="fixed top-0 left-0 h-px w-px opacity-0"
                       tabIndex={-1}
                       onChange={(e) => {
                         pickingFileRef.current = false;
                         onPickFiles(e.target.files);
                         e.target.value = "";
                       }}
+                      onClick={() => {
+                        pickingFileRef.current = true;
+                      }}
                     />
                     {files.length === 0 ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-11 cursor-pointer gap-2 rounded-xl"
-                        onClick={openFilePicker}
-                        disabled={submitting}
+                      <label
+                        htmlFor="help-request-media"
+                        aria-disabled={submitting || undefined}
+                        className={`inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground ${
+                          submitting ? "pointer-events-none opacity-50" : ""
+                        }`}
+                        onClick={() => {
+                          pickingFileRef.current = true;
+                        }}
                       >
                         <ImagePlus className="size-4" aria-hidden />
                         Add media
-                      </Button>
+                      </label>
                     ) : null}
 
                     {previews.length > 0 ? (
@@ -395,17 +398,23 @@ export function HelpRequestFormDialog({
 
                         {files.length < 5 ? (
                           <li>
-                            <button
-                              type="button"
-                              onClick={openFilePicker}
-                              disabled={submitting}
-                              className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            <label
+                              htmlFor="help-request-media"
+                              aria-disabled={submitting || undefined}
+                              className={`flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring ${
+                                submitting
+                                  ? "pointer-events-none opacity-50"
+                                  : ""
+                              }`}
+                              onClick={() => {
+                                pickingFileRef.current = true;
+                              }}
                             >
                               <Plus className="size-5" aria-hidden />
                               <span className="text-[11px] font-medium">
                                 Add
                               </span>
-                            </button>
+                            </label>
                           </li>
                         ) : null}
                       </ul>
