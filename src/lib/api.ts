@@ -298,6 +298,46 @@ export async function deleteHelpRequest(id: string): Promise<void> {
   }
 }
 
+export async function resolveHelpRequest(id: string): Promise<HelpRequest> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/help-requests/${id}/resolve`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpRequest>;
+}
+
+export async function cancelHelpRequest(id: string): Promise<HelpRequest> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/help-requests/${id}/cancel`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpRequest>;
+}
+
 export const REPORT_REASONS = [
   "SPAM",
   "HARASSMENT",

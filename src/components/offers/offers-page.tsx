@@ -6,18 +6,22 @@ import { Button } from "@/components/ui/button";
 import {
   ApiError,
   acceptOffer,
+  cancelHelpRequest,
   denyOffer,
   listReceivedOffers,
+  resolveHelpRequest,
 } from "@/lib/api";
 import { getStoredUser, type PublicUser } from "@/lib/auth";
 import { dicebearUrl } from "@/lib/dicebear";
 import { formatInboxTime } from "@/lib/inbox";
 import {
   OFFER_STATUS_LABELS,
+  STATUS_LABELS,
   type HelpOffer,
   type OfferStatus,
+  type RequestStatus,
 } from "@/lib/help-request";
-import { HandHelping, LoaderCircle } from "lucide-react";
+import { CheckCircle2, HandHelping, LoaderCircle } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -42,6 +46,7 @@ export function OffersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [postBusyId, setPostBusyId] = useState<string | null>(null);
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
@@ -148,6 +153,52 @@ export function OffersPage() {
     }
   }
 
+  function patchPostStatus(helpRequestId: string, status: RequestStatus) {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.helpRequestId === helpRequestId
+          ? {
+              ...item,
+              post: { ...item.post, status },
+              ...(status === "CANCELLED" && item.status === "PENDING"
+                ? { status: "DENIED" as const }
+                : {}),
+            }
+          : item,
+      ),
+    );
+  }
+
+  async function onResolve(offer: HelpOffer) {
+    setPostBusyId(offer.helpRequestId);
+    setError(null);
+    try {
+      await resolveHelpRequest(offer.helpRequestId);
+      patchPostStatus(offer.helpRequestId, "RESOLVED");
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not mark resolved.",
+      );
+    } finally {
+      setPostBusyId(null);
+    }
+  }
+
+  async function onCancel(offer: HelpOffer) {
+    setPostBusyId(offer.helpRequestId);
+    setError(null);
+    try {
+      await cancelHelpRequest(offer.helpRequestId);
+      patchPostStatus(offer.helpRequestId, "CANCELLED");
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not cancel request.",
+      );
+    } finally {
+      setPostBusyId(null);
+    }
+  }
+
   if (!user) {
     return (
       <div className="flex min-h-[100svh] items-center justify-center text-sm text-muted-foreground">
@@ -191,6 +242,18 @@ export function OffersPage() {
           <ul className="space-y-3">
             {items.map((offer) => {
               const busy = busyId === offer.id;
+              const postBusy = postBusyId === offer.helpRequestId;
+              const postStatus = offer.post.status as RequestStatus;
+              const postStatusLabel =
+                STATUS_LABELS[postStatus] ?? offer.post.status;
+              const canResolve =
+                offer.status === "ACCEPTED" && postStatus === "IN_PROGRESS";
+              const canCancelPost =
+                offer.status === "ACCEPTED" &&
+                (postStatus === "IN_PROGRESS" ||
+                  postStatus === "HELP_OFFERED" ||
+                  postStatus === "OPEN");
+
               return (
                 <li
                   key={offer.id}
@@ -213,7 +276,8 @@ export function OffersPage() {
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
                             on “{offer.post.title}” ·{" "}
-                            {formatInboxTime(offer.createdAt)}
+                            {formatInboxTime(offer.createdAt)} ·{" "}
+                            {postStatusLabel}
                           </p>
                         </div>
                         <Badge
@@ -230,7 +294,7 @@ export function OffersPage() {
                             type="button"
                             size="sm"
                             className="h-9 cursor-pointer rounded-full"
-                            disabled={busy}
+                            disabled={busy || postBusy}
                             onClick={() => void onAccept(offer)}
                           >
                             {busy ? (
@@ -246,11 +310,50 @@ export function OffersPage() {
                             size="sm"
                             variant="outline"
                             className="h-9 cursor-pointer rounded-full"
-                            disabled={busy}
+                            disabled={busy || postBusy}
                             onClick={() => void onDeny(offer)}
                           >
                             Deny
                           </Button>
+                        </div>
+                      ) : null}
+
+                      {canResolve || canCancelPost ? (
+                        <div className="flex flex-wrap gap-2">
+                          {canResolve ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-9 cursor-pointer gap-1.5 rounded-full"
+                              disabled={postBusy}
+                              onClick={() => void onResolve(offer)}
+                            >
+                              {postBusy ? (
+                                <LoaderCircle
+                                  className="size-3.5 animate-spin"
+                                  aria-hidden
+                                />
+                              ) : (
+                                <CheckCircle2
+                                  className="size-3.5"
+                                  aria-hidden
+                                />
+                              )}
+                              Mark resolved
+                            </Button>
+                          ) : null}
+                          {canCancelPost ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-9 cursor-pointer rounded-full"
+                              disabled={postBusy}
+                              onClick={() => void onCancel(offer)}
+                            >
+                              Cancel request
+                            </Button>
+                          ) : null}
                         </div>
                       ) : null}
                     </div>

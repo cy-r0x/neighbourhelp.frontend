@@ -18,7 +18,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   ApiError,
+  cancelHelpRequest,
   createOffer,
+  resolveHelpRequest,
   withdrawOffer,
   type NearbyFeedPost,
 } from "@/lib/api";
@@ -35,6 +37,7 @@ import {
   type Urgency,
 } from "@/lib/help-request";
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Flag,
@@ -107,7 +110,15 @@ export function FeedPostCard({
   const [status, setStatus] = useState(post.status);
   const [offerCount, setOfferCount] = useState(post.offerCount ?? 0);
   const [offerBusy, setOfferBusy] = useState(false);
+  const [statusBusy, setStatusBusy] = useState<"resolve" | "cancel" | null>(
+    null,
+  );
   const [offerError, setOfferError] = useState<string | null>(null);
+  const isClosed = status === "RESOLVED" || status === "CANCELLED";
+  const canCancel =
+    status === "OPEN" ||
+    status === "HELP_OFFERED" ||
+    status === "IN_PROGRESS";
 
   useEffect(() => {
     setMyOffer(post.myOffer ?? null);
@@ -300,20 +311,113 @@ export function FeedPostCard({
           ) : null}
 
           {isOwnPost ? (
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-              <p className="text-xs text-muted-foreground">
-                {acceptedOffer
-                  ? `${acceptedOffer.helperName ?? "Helper"} is helping`
-                  : offerCount > 0
-                    ? `${offerCount} pending offer${offerCount === 1 ? "" : "s"}`
-                    : "No pending offers yet"}
-              </p>
-              <Link
-                href="/offers"
-                className="inline-flex h-9 cursor-pointer items-center rounded-full border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-              >
-                View offers
-              </Link>
+            <div className="flex flex-col gap-2.5 border-t border-border pt-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs text-muted-foreground">
+                  {isClosed
+                    ? statusLabel
+                    : acceptedOffer
+                      ? `${acceptedOffer.helperName ?? "Helper"} is helping`
+                      : offerCount > 0
+                        ? `${offerCount} pending offer${offerCount === 1 ? "" : "s"}`
+                        : "No pending offers yet"}
+                </p>
+                {!isClosed ? (
+                  <Link
+                    href="/offers"
+                    className="inline-flex h-9 cursor-pointer items-center rounded-full border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    View offers
+                  </Link>
+                ) : null}
+              </div>
+
+              {!isClosed ? (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  {status === "IN_PROGRESS" ? (
+                    <Button
+                      type="button"
+                      className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+                      disabled={statusBusy !== null}
+                      onClick={async () => {
+                        setStatusBusy("resolve");
+                        setOfferError(null);
+                        try {
+                          const updated = await resolveHelpRequest(post.id);
+                          setStatus("RESOLVED");
+                          onPostPatch?.({
+                            ...post,
+                            status: "RESOLVED",
+                            myOffer,
+                            acceptedOffer,
+                            offerCount,
+                            updatedAt: updated.updatedAt,
+                          });
+                        } catch (err) {
+                          setOfferError(
+                            err instanceof ApiError
+                              ? err.message
+                              : "Could not mark resolved.",
+                          );
+                        } finally {
+                          setStatusBusy(null);
+                        }
+                      }}
+                    >
+                      {statusBusy === "resolve" ? (
+                        <LoaderCircle
+                          className="size-4 animate-spin"
+                          aria-hidden
+                        />
+                      ) : (
+                        <CheckCircle2 aria-hidden />
+                      )}
+                      Mark resolved
+                    </Button>
+                  ) : null}
+                  {canCancel ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+                      disabled={statusBusy !== null}
+                      onClick={async () => {
+                        setStatusBusy("cancel");
+                        setOfferError(null);
+                        try {
+                          const updated = await cancelHelpRequest(post.id);
+                          setStatus("CANCELLED");
+                          setOfferCount(0);
+                          onPostPatch?.({
+                            ...post,
+                            status: "CANCELLED",
+                            myOffer,
+                            acceptedOffer,
+                            offerCount: 0,
+                            updatedAt: updated.updatedAt,
+                          });
+                        } catch (err) {
+                          setOfferError(
+                            err instanceof ApiError
+                              ? err.message
+                              : "Could not cancel request.",
+                          );
+                        } finally {
+                          setStatusBusy(null);
+                        }
+                      }}
+                    >
+                      {statusBusy === "cancel" ? (
+                        <LoaderCircle
+                          className="size-4 animate-spin"
+                          aria-hidden
+                        />
+                      ) : null}
+                      Cancel request
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row">

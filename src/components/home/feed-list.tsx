@@ -297,9 +297,23 @@ export function FeedList({
               onMessageAuthor?.(item.author.id);
             }}
             onPostPatch={(next) => {
-              setPosts((prev) =>
-                prev.map((item) => (item.id === next.id ? { ...item, ...next } : item)),
-              );
+              const statusFilter = filters?.status || "";
+              const visibleInFilter =
+                statusFilter === "ALL"
+                  ? true
+                  : statusFilter
+                    ? next.status === statusFilter
+                    : next.status !== "RESOLVED" &&
+                      next.status !== "CANCELLED";
+
+              setPosts((prev) => {
+                if (!visibleInFilter) {
+                  return prev.filter((item) => item.id !== next.id);
+                }
+                return prev.map((item) =>
+                  item.id === next.id ? { ...item, ...next } : item,
+                );
+              });
             }}
           />
         ))}
