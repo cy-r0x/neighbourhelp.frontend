@@ -17,9 +17,7 @@
 
 ui-ux-pro-max first matched **Emergency SOS** (red/pink) because of “safety” keywords. That is wrong as the **brand** primary: NeighbourHelp is community help first; **999 / emergency is a reserved semantic**, not the brand identity.
 
-Web + product research (Nextdoor civic green, CrowdFix trust blue, Socialectric “Calm Clinic” teal, CoopEverything cooperative green) points to a **deep teal primary** for trust/care, with amber for urgency and red only for emergency/destructive.
-
-Avoided (repo / product rules): purple SaaS, cream+terracotta+serif cluster, dark-mode-first.
+Brand direction locked to the auth reference screenshot: **vivid blue primary** + **Inter**.
 
 ---
 
@@ -27,37 +25,36 @@ Avoided (repo / product rules): purple SaaS, cream+terracotta+serif cluster, dar
 
 | Role | Hex | CSS Variable | Use |
 |------|-----|--------------|-----|
-| Primary | `#0B6E69` | `--color-primary` | CTAs, brand, trusted actions |
-| Primary hover | `#095F5A` | `--color-primary-hover` | Pressed/hover primary |
+| Primary | `#3B4FFE` | `--color-primary` | CTAs, brand, trusted actions |
+| Primary hover | `#2F3FE0` | `--color-primary-hover` | Pressed/hover primary |
 | On Primary | `#FFFFFF` | `--color-on-primary` | Text/icons on primary |
-| Secondary | `#0F766E` | `--color-secondary` | Secondary actions, links |
+| Secondary | `#5160FF` | `--color-secondary` | Secondary actions, links |
 | On Secondary | `#FFFFFF` | `--color-on-secondary` | |
-| Accent | `#2563EB` | `--color-accent` | Info, map/event accents |
+| Accent | `#3B4FFE` | `--color-accent` | Info accents |
 | On Accent | `#FFFFFF` | `--color-on-accent` | |
-| Background | `#F2F8F7` | `--color-background` | App canvas (cool, not cream) |
-| Foreground | `#0F2E2C` | `--color-foreground` | Body text |
+| Background | `#F4F5F7` | `--color-background` | App canvas |
+| Foreground | `#111827` | `--color-foreground` | Body text |
 | Card | `#FFFFFF` | `--color-card` | Surfaces |
-| Card Foreground | `#0F2E2C` | `--color-card-foreground` | |
-| Muted | `#E7F0EE` | `--color-muted` | Chips, subtle fills |
-| Muted Foreground | `#475569` | `--color-muted-foreground` | Meta, timestamps |
-| Border | `#D5E3E0` | `--color-border` | Dividers, inputs |
+| Card Foreground | `#111827` | `--color-card-foreground` | |
+| Muted | `#EEF0F6` | `--color-muted` | Chips, subtle fills |
+| Muted Foreground | `#6B7280` | `--color-muted-foreground` | Meta, timestamps |
+| Border | `#E5E7EB` | `--color-border` | Dividers, inputs |
 | Urgent | `#D97706` | `--color-urgent` | High-urgency help requests |
 | On Urgent | `#FFFFFF` | `--color-on-urgent` | |
 | Success | `#16A34A` | `--color-success` | Resolved / verified |
 | On Success | `#FFFFFF` | `--color-on-success` | |
 | Destructive / Emergency | `#DC2626` | `--color-destructive` | Errors, 999, report |
 | On Destructive | `#FFFFFF` | `--color-on-destructive` | |
-| Ring | `#0B6E69` | `--color-ring` | Focus rings |
+| Ring | `#3B4FFE` | `--color-ring` | Focus rings |
 
-**Contrast targets:** body text ≥ 4.5:1 on background; primary button label white on `#0B6E69` ≥ AA.
+**Contrast targets:** body text ≥ 4.5:1 on background; primary button label white on `#3B4FFE` ≥ AA.
 
 ---
 
 ## Typography
 
-- **Display / UI:** Plus Jakarta Sans (expressive, not Inter/Geist default)
-- **Body / Bangla-capable companion:** Noto Sans Bengali (fall back for bn) + Plus Jakarta Sans for Latin
-- **Avoid:** Cormorant/Crimson scholarly serif pair from the SOS match; Inter/Roboto/Arial/system as brand fonts
+- **Display / UI:** Inter (matches auth reference)
+- **Bangla companion:** Noto Sans Bengali
 
 ---
 

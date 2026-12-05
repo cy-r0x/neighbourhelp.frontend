@@ -14,11 +14,11 @@ export function LandingHero() {
       />
       <div
         aria-hidden
-        className="absolute inset-0 bg-linear-to-t from-[#0f2e2c]/88 via-[#0f2e2c]/45 to-[#0f2e2c]/20"
+        className="absolute inset-0 bg-linear-to-t from-[#111827]/88 via-[#111827]/45 to-[#111827]/20"
       />
       <div
         aria-hidden
-        className="landing-hero-veil pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(11,110,105,0.35),transparent_55%)]"
+        className="landing-hero-veil pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(59,79,254,0.35),transparent_55%)]"
       />
 
       <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 pb-16 pt-28 sm:pb-20 sm:pt-32">
