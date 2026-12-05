@@ -249,6 +249,47 @@ export async function deleteHelpRequest(id: string): Promise<void> {
   }
 }
 
+export const REPORT_REASONS = [
+  "SPAM",
+  "HARASSMENT",
+  "MISINFORMATION",
+  "INAPPROPRIATE",
+  "OTHER",
+] as const;
+
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  SPAM: "Spam",
+  HARASSMENT: "Harassment",
+  MISINFORMATION: "Misinformation",
+  INAPPROPRIATE: "Inappropriate content",
+  OTHER: "Other",
+};
+
+export async function reportHelpRequest(
+  id: string,
+  payload: { reason: ReportReason; details?: string },
+): Promise<void> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/help-requests/${id}/report`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+}
+
 export async function updateCurrentUser(payload: {
   name: string;
   phone?: string | null;
