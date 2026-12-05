@@ -2,28 +2,44 @@
 
 import { MessageThreadSkeleton } from "@/components/home/inbox-skeletons";
 import { Button } from "@/components/ui/button";
-import { dicebearUrl } from "@/lib/dicebear";
 import {
-  fetchMessagesPage,
-  formatInboxTime,
-  VIEWER_ID,
+  ApiError,
+  fetchMessages,
+  sendMessage,
   type ChatMessage,
   type Conversation,
-} from "@/lib/inbox-mock";
+} from "@/lib/api";
+import { dicebearUrl } from "@/lib/dicebear";
+import { formatInboxTime } from "@/lib/inbox";
 import { ArrowLeft, Send } from "lucide-react";
 import Image from "next/image";
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
 type InboxThreadProps = {
   conversation: Conversation;
+  currentUserId: string;
   onBack: () => void;
+  onConversationUpdate?: (conversation: Conversation) => void;
 };
 
-export function InboxThread({ conversation, onBack }: InboxThreadProps) {
+export function InboxThread({
+  conversation,
+  currentUserId,
+  onBack,
+  onConversationUpdate,
+}: InboxThreadProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
@@ -41,8 +57,7 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
     const prevHeight = scroller?.scrollHeight ?? 0;
 
     try {
-      const page = await fetchMessagesPage({
-        conversationId: conversation.id,
+      const page = await fetchMessages(conversation.id, {
         cursor: cursorRef.current,
         limit: 10,
       });
@@ -61,6 +76,10 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
         const nextHeight = scroller.scrollHeight;
         scroller.scrollTop = nextHeight - prevHeight;
       });
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not load messages.",
+      );
     } finally {
       setLoading(false);
       loadingRef.current = false;
@@ -74,14 +93,14 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
     setHasMore(true);
     setMessages([]);
     setDraft("");
+    setError(null);
     backRef.current?.focus();
 
     void (async () => {
       loadingRef.current = true;
       setLoading(true);
       try {
-        const page = await fetchMessagesPage({
-          conversationId: conversation.id,
+        const page = await fetchMessages(conversation.id, {
           cursor: null,
           limit: 10,
         });
@@ -90,16 +109,23 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
         hasMoreRef.current = page.nextCursor !== null;
         setHasMore(page.nextCursor !== null);
         bootstrapped.current = true;
+        onConversationUpdate?.({ ...conversation, unread: 0 });
         requestAnimationFrame(() => {
           if (scrollerRef.current) {
             scrollerRef.current.scrollTop = scrollerRef.current.scrollHeight;
           }
         });
+      } catch (err) {
+        setError(
+          err instanceof ApiError ? err.message : "Could not load messages.",
+        );
       } finally {
         setLoading(false);
         loadingRef.current = false;
       }
     })();
+    // Intentionally only re-bootstrap when conversation id changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversation.id]);
 
   useEffect(() => {
@@ -117,26 +143,37 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
     return () => observer.disconnect();
   }, [loadOlder, messages.length]);
 
-  function onSend(event: FormEvent) {
+  async function onSend(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
-    if (!body) return;
+    if (!body || sending) return;
 
-    const next: ChatMessage = {
-      id: `${conversation.id}_local_${Date.now()}`,
-      conversationId: conversation.id,
-      senderId: VIEWER_ID,
-      body,
-      createdAt: new Date().toISOString(),
-      cursor: `${conversation.id}_local_${Date.now()}`,
-    };
-    setMessages((prev) => [...prev, next]);
-    setDraft("");
-    requestAnimationFrame(() => {
-      if (scrollerRef.current) {
-        scrollerRef.current.scrollTop = scrollerRef.current.scrollHeight;
-      }
-    });
+    setSending(true);
+    setError(null);
+    try {
+      const next = await sendMessage(conversation.id, body);
+      setMessages((prev) =>
+        prev.some((item) => item.id === next.id) ? prev : [...prev, next],
+      );
+      setDraft("");
+      onConversationUpdate?.({
+        ...conversation,
+        lastMessage: next.body,
+        updatedAt: next.createdAt,
+        unread: 0,
+      });
+      requestAnimationFrame(() => {
+        if (scrollerRef.current) {
+          scrollerRef.current.scrollTop = scrollerRef.current.scrollHeight;
+        }
+      });
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not send message.",
+      );
+    } finally {
+      setSending(false);
+    }
   }
 
   const initialLoading = loading && messages.length === 0;
@@ -167,11 +204,15 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
           <p className="truncate text-sm font-semibold text-foreground">
             {conversation.peer.name}
           </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {conversation.requestTitle}
-          </p>
+          <p className="truncate text-xs text-muted-foreground">Direct message</p>
         </div>
       </div>
+
+      {error ? (
+        <p className="border-b border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       {initialLoading ? (
         <MessageThreadSkeleton />
@@ -210,7 +251,7 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
           ) : (
             <ul className="space-y-2.5">
               {messages.map((message) => {
-                const mine = message.senderId === VIEWER_ID;
+                const mine = message.senderId === currentUserId;
                 return (
                   <li
                     key={message.id}
@@ -248,12 +289,14 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Write a message…"
+          maxLength={2000}
+          disabled={sending}
           className="min-h-11 flex-1 rounded-full border border-border bg-muted/40 px-3 text-sm text-foreground outline-none transition-colors duration-200 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
         />
         <Button
           type="submit"
           size="icon"
-          disabled={!draft.trim()}
+          disabled={!draft.trim() || sending}
           className="size-11 cursor-pointer transition-colors duration-200"
           aria-label="Send message"
         >

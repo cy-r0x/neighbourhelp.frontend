@@ -31,6 +31,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 type FeedListProps = {
   user: PublicUser;
   refreshKey?: number;
+  onMessageAuthor?: (peerId: string) => void;
 };
 
 function toFeedPost(
@@ -48,7 +49,11 @@ function toFeedPost(
   };
 }
 
-export function FeedList({ user, refreshKey = 0 }: FeedListProps) {
+export function FeedList({
+  user,
+  refreshKey = 0,
+  onMessageAuthor,
+}: FeedListProps) {
   const [posts, setPosts] = useState<NearbyFeedPost[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -228,6 +233,9 @@ export function FeedList({ user, refreshKey = 0 }: FeedListProps) {
               setReportDetails("");
               setReportError(null);
               setReportNotice(null);
+            }}
+            onMessage={(item) => {
+              onMessageAuthor?.(item.author.id);
             }}
           />
         ))}

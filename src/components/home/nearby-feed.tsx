@@ -7,9 +7,10 @@ import { useState } from "react";
 
 type NearbyFeedProps = {
   user: PublicUser;
+  onMessageAuthor?: (peerId: string) => void;
 };
 
-export function NearbyFeed({ user }: NearbyFeedProps) {
+export function NearbyFeed({ user, onMessageAuthor }: NearbyFeedProps) {
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
@@ -18,7 +19,11 @@ export function NearbyFeed({ user }: NearbyFeedProps) {
         user={user}
         onCreated={() => setRefreshKey((key) => key + 1)}
       />
-      <FeedList user={user} refreshKey={refreshKey} />
+      <FeedList
+        user={user}
+        refreshKey={refreshKey}
+        onMessageAuthor={onMessageAuthor}
+      />
     </div>
   );
 }

@@ -290,6 +290,145 @@ export async function reportHelpRequest(
   }
 }
 
+export type ConversationPeer = {
+  id: string;
+  name: string;
+};
+
+export type Conversation = {
+  id: string;
+  peer: ConversationPeer;
+  lastMessage: string;
+  updatedAt: string;
+  unread: number;
+  cursor: string;
+};
+
+export type ChatMessage = {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  body: string;
+  createdAt: string;
+  cursor: string;
+};
+
+export type ConversationPage = {
+  items: Conversation[];
+  nextCursor: string | null;
+};
+
+export type MessagePage = {
+  items: ChatMessage[];
+  nextCursor: string | null;
+};
+
+export async function fetchConversations(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<ConversationPage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/conversations${query ? `?${query}` : ""}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<ConversationPage>;
+}
+
+export async function openConversation(peerId: string): Promise<Conversation> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/conversations`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ peerId }),
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<Conversation>;
+}
+
+export async function fetchMessages(
+  conversationId: string,
+  options?: { cursor?: string | null; limit?: number },
+): Promise<MessagePage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/conversations/${conversationId}/messages${query ? `?${query}` : ""}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<MessagePage>;
+}
+
+export async function sendMessage(
+  conversationId: string,
+  body: string,
+): Promise<ChatMessage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/conversations/${conversationId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ body }),
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<ChatMessage>;
+}
+
 export async function updateCurrentUser(payload: {
   name: string;
   phone?: string | null;

@@ -1,6 +1,9 @@
 "use client";
 
-import { InboxConversationList } from "@/components/home/inbox-conversation-list";
+import {
+  InboxConversationList,
+  type InboxConversationListHandle,
+} from "@/components/home/inbox-conversation-list";
 import { InboxThread } from "@/components/home/inbox-thread";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,23 +12,72 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { Conversation } from "@/lib/inbox-mock";
+import { ApiError, openConversation, type Conversation } from "@/lib/api";
 import { MessageSquare, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type Ref } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 
 type InboxPanelProps = {
+  currentUserId: string;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
+  openPeerId?: string | null;
+  onOpenPeerHandled?: () => void;
 };
 
 export function InboxPanel({
+  currentUserId,
   mobileOpen = false,
   onMobileClose,
+  openPeerId = null,
+  onOpenPeerHandled,
 }: InboxPanelProps) {
   const [active, setActive] = useState<Conversation | null>(null);
   const [lastActiveId, setLastActiveId] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const listHandleRef = useRef<InboxConversationListHandle | null>(null);
   const titleId = useId();
+
+  useEffect(() => {
+    if (!openPeerId) return;
+
+    let cancelled = false;
+    setOpening(true);
+    setOpenError(null);
+
+    void (async () => {
+      try {
+        const conversation = await openConversation(openPeerId);
+        if (cancelled) return;
+        listHandleRef.current?.upsert(conversation);
+        setLastActiveId(conversation.id);
+        setActive(conversation);
+      } catch (err) {
+        if (cancelled) return;
+        setOpenError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not open conversation.",
+        );
+      } finally {
+        if (!cancelled) {
+          setOpening(false);
+          onOpenPeerHandled?.();
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [openPeerId, onOpenPeerHandled]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -72,6 +124,13 @@ export function InboxPanel({
     };
   }, [mobileOpen, onMobileClose]);
 
+  function handleConversationUpdate(conversation: Conversation) {
+    listHandleRef.current?.upsert(conversation);
+    setActive((prev) =>
+      prev?.id === conversation.id ? { ...prev, ...conversation } : prev,
+    );
+  }
+
   return (
     <>
       {mobileOpen ? (
@@ -115,14 +174,31 @@ export function InboxPanel({
             ) : null}
           </CardHeader>
 
+          {openError ? (
+            <p
+              className="border-b border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+              role="alert"
+            >
+              {openError}
+            </p>
+          ) : null}
+          {opening ? (
+            <p className="border-b border-border px-3 py-2 text-xs text-muted-foreground">
+              Opening conversation…
+            </p>
+          ) : null}
+
           {active ? (
             <InboxThread
               conversation={active}
+              currentUserId={currentUserId}
               onBack={() => setActive(null)}
+              onConversationUpdate={handleConversationUpdate}
             />
           ) : (
             <InboxConversationList
               activeId={lastActiveId}
+              listRef={listHandleRef}
               onSelect={(conversation) => {
                 setLastActiveId(conversation.id);
                 setActive(conversation);

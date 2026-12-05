@@ -34,6 +34,7 @@ type FeedPostCardProps = {
   onEdit?: (post: NearbyFeedPost) => void;
   onDelete?: (post: NearbyFeedPost) => void;
   onReport?: (post: NearbyFeedPost) => void;
+  onMessage?: (post: NearbyFeedPost) => void;
 };
 
 function urgencyClass(urgency: Urgency) {
@@ -55,6 +56,7 @@ export function FeedPostCard({
   onEdit,
   onDelete,
   onReport,
+  onMessage,
 }: FeedPostCardProps) {
   const categoryLabel =
     CATEGORY_LABELS[post.category as HelpCategory] ?? post.category;
@@ -193,6 +195,7 @@ export function FeedPostCard({
               type="button"
               variant="outline"
               className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+              onClick={() => onMessage?.(post)}
             >
               <MessageSquare aria-hidden />
               Send message

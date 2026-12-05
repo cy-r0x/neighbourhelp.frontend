@@ -5,51 +5,83 @@ import {
   ConversationRowSkeleton,
 } from "@/components/home/inbox-skeletons";
 import { Badge } from "@/components/ui/badge";
-import { dicebearUrl } from "@/lib/dicebear";
 import {
-  fetchConversationsPage,
-  formatInboxTime,
+  ApiError,
+  fetchConversations,
   type Conversation,
-} from "@/lib/inbox-mock";
+} from "@/lib/api";
+import { dicebearUrl } from "@/lib/dicebear";
+import { formatInboxTime } from "@/lib/inbox";
 import { MessageSquare } from "lucide-react";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
+
+export type InboxConversationListHandle = {
+  upsert: (conversation: Conversation) => void;
+};
 
 type InboxConversationListProps = {
   activeId: string | null;
   onSelect: (conversation: Conversation) => void;
+  listRef?: Ref<InboxConversationListHandle | null>;
+  refreshKey?: number;
 };
 
 export function InboxConversationList({
   activeId,
   onSelect,
+  listRef,
+  refreshKey = 0,
 }: InboxConversationListProps) {
   const [items, setItems] = useState<Conversation[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [started, setStarted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  const loadMore = useCallback(async () => {
-    if (loadingRef.current || !hasMoreRef.current) return;
+  useImperativeHandle(listRef, () => ({
+    upsert(conversation) {
+      setItems((prev) => {
+        const rest = prev.filter((item) => item.id !== conversation.id);
+        return [conversation, ...rest];
+      });
+    },
+  }));
+
+  const loadMore = useCallback(async (reset = false) => {
+    if (loadingRef.current) return;
+    if (!reset && !hasMoreRef.current) return;
     loadingRef.current = true;
     setLoading(true);
+    setError(null);
 
     try {
-      const page = await fetchConversationsPage({
-        cursor: cursorRef.current,
+      const page = await fetchConversations({
+        cursor: reset ? null : cursorRef.current,
         limit: 8,
       });
       setItems((prev) => {
+        if (reset) return page.items;
         const seen = new Set(prev.map((item) => item.id));
         return [...prev, ...page.items.filter((item) => !seen.has(item.id))];
       });
       cursorRef.current = page.nextCursor;
       hasMoreRef.current = page.nextCursor !== null;
       setHasMore(page.nextCursor !== null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not load conversations.",
+      );
     } finally {
       setLoading(false);
       loadingRef.current = false;
@@ -57,17 +89,19 @@ export function InboxConversationList({
   }, []);
 
   useEffect(() => {
-    if (started) return;
-    setStarted(true);
-    void loadMore();
-  }, [started, loadMore]);
+    cursorRef.current = null;
+    hasMoreRef.current = true;
+    setHasMore(true);
+    setItems([]);
+    void loadMore(true);
+  }, [loadMore, refreshKey]);
 
   useEffect(() => {
     const node = sentinelRef.current;
     if (!node) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) void loadMore();
+        if (entries[0]?.isIntersecting) void loadMore(false);
       },
       { rootMargin: "160px" },
     );
@@ -75,7 +109,7 @@ export function InboxConversationList({
     return () => observer.disconnect();
   }, [loadMore, items.length]);
 
-  const initialLoading = loading && items.length === 0;
+  const initialLoading = loading && items.length === 0 && !error;
 
   if (initialLoading) {
     return <ConversationListSkeleton count={6} />;
@@ -89,7 +123,8 @@ export function InboxConversationList({
           No conversations yet
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Message someone from a nearby request to start chatting.
+          {error ??
+            "Message someone from a nearby request to start chatting."}
         </p>
       </div>
     );
@@ -97,6 +132,11 @@ export function InboxConversationList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" aria-busy={loading || undefined}>
+      {error ? (
+        <p className="px-3 py-2 text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
       <ul className="inbox-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-2">
         {items.map((conversation) => {
           const active = conversation.id === activeId;
@@ -135,9 +175,6 @@ export function InboxConversationList({
                       {formatInboxTime(conversation.updatedAt)}
                     </span>
                   </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {conversation.requestTitle}
-                  </p>
                   <div className="mt-1 flex items-center gap-2">
                     <p
                       className={`min-w-0 flex-1 truncate text-xs ${
@@ -146,7 +183,7 @@ export function InboxConversationList({
                           : "text-muted-foreground"
                       }`}
                     >
-                      {conversation.lastMessage}
+                      {conversation.lastMessage || "No messages yet"}
                     </p>
                     {conversation.unread > 0 ? (
                       <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5">
