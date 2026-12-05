@@ -178,7 +178,7 @@ export function InboxThread({ conversation, onBack }: InboxThreadProps) {
       ) : (
         <div
           ref={scrollerRef}
-          className="min-h-0 flex-1 overflow-y-auto px-3 py-3"
+          className="inbox-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3"
           aria-busy={loading || undefined}
         >
           <div ref={topSentinelRef} className="flex justify-center py-2">

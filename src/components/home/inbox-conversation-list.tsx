@@ -97,7 +97,7 @@ export function InboxConversationList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" aria-busy={loading || undefined}>
-      <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-2">
+      <ul className="inbox-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-2">
         {items.map((conversation) => {
           const active = conversation.id === activeId;
           return (

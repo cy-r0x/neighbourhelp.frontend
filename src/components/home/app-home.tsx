@@ -11,16 +11,16 @@ type AppHomeProps = {
 };
 
 export function AppHome({ user }: AppHomeProps) {
-  const [inboxOpen, setInboxOpen] = useState(false);
-  const inboxTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
 
-  function openInbox() {
-    setInboxOpen(true);
+  function openMobileInbox() {
+    setMobileOpen(true);
   }
 
-  function closeInbox() {
-    setInboxOpen(false);
-    requestAnimationFrame(() => inboxTriggerRef.current?.focus());
+  function closeMobileInbox() {
+    setMobileOpen(false);
+    requestAnimationFrame(() => mobileTriggerRef.current?.focus());
   }
 
   return (
@@ -28,12 +28,18 @@ export function AppHome({ user }: AppHomeProps) {
       <AppHomeHeader
         user={user}
         trailing={
-          <InboxMobileTrigger ref={inboxTriggerRef} onClick={openInbox} />
+          <InboxMobileTrigger
+            ref={mobileTriggerRef}
+            onClick={openMobileInbox}
+          />
         }
       />
       <main className="mx-auto grid w-full max-w-6xl gap-4 px-3 py-4 sm:px-4 sm:py-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <NearbyFeed user={user} />
-        <InboxPanel mobileOpen={inboxOpen} onMobileClose={closeInbox} />
+        <InboxPanel
+          mobileOpen={mobileOpen}
+          onMobileClose={closeMobileInbox}
+        />
       </main>
     </div>
   );

@@ -3,23 +3,25 @@
 import { InboxConversationList } from "@/components/home/inbox-conversation-list";
 import { InboxThread } from "@/components/home/inbox-thread";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import type { Conversation } from "@/lib/inbox-mock";
 import { MessageSquare, X } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type Ref,
-} from "react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
 
 type InboxPanelProps = {
   mobileOpen?: boolean;
   onMobileClose?: () => void;
 };
 
-export function InboxPanel({ mobileOpen = false, onMobileClose }: InboxPanelProps) {
+export function InboxPanel({
+  mobileOpen = false,
+  onMobileClose,
+}: InboxPanelProps) {
   const [active, setActive] = useState<Conversation | null>(null);
   const [lastActiveId, setLastActiveId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -90,24 +92,26 @@ export function InboxPanel({ mobileOpen = false, onMobileClose }: InboxPanelProp
         }
         role={mobileOpen ? "dialog" : undefined}
         aria-modal={mobileOpen || undefined}
-        aria-labelledby={mobileOpen ? titleId : undefined}
+        aria-labelledby={titleId}
       >
         <Card className="flex h-full min-h-0 w-full flex-col gap-0 overflow-hidden py-0 shadow-sm">
-          <CardHeader className="flex-row items-center justify-between border-b px-4 py-3">
+          <CardHeader className="items-center border-b px-4 py-3">
             <CardTitle id={titleId} className="text-base font-semibold">
               Inbox
             </CardTitle>
             {onMobileClose ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={onMobileClose}
-                className="size-11 cursor-pointer transition-colors duration-200 lg:hidden"
-                aria-label="Close inbox"
-              >
-                <X aria-hidden />
-              </Button>
+              <CardAction className="self-center lg:hidden">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={onMobileClose}
+                  className="cursor-pointer transition-colors duration-200"
+                  aria-label="Close inbox"
+                >
+                  <X aria-hidden />
+                </Button>
+              </CardAction>
             ) : null}
           </CardHeader>
 
