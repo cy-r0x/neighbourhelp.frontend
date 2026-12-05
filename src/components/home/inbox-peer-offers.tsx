@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   ApiError,
@@ -9,11 +8,7 @@ import {
   listOffersFromPeer,
 } from "@/lib/api";
 import { subscribeHelpDataChanged } from "@/lib/invalidation";
-import {
-  OFFER_STATUS_LABELS,
-  type HelpOffer,
-  type OfferStatus,
-} from "@/lib/help-request";
+import type { HelpOffer } from "@/lib/help-request";
 import { HandHelping, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -27,19 +22,6 @@ type InboxPeerOffersProps = {
     helperName: string;
   }) => void;
 };
-
-function statusBadgeClass(status: OfferStatus) {
-  switch (status) {
-    case "PENDING":
-      return "border-primary/25 bg-primary/10 text-primary";
-    case "ACCEPTED":
-      return "border-success/30 bg-success/10 text-success";
-    case "DENIED":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-border bg-muted text-muted-foreground";
-  }
-}
 
 export function InboxPeerOffers({
   peerId,
@@ -134,7 +116,7 @@ export function InboxPeerOffers({
       <div className="flex items-center gap-1.5">
         <HandHelping className="size-3.5 text-primary" aria-hidden />
         <p className="text-xs font-semibold text-foreground">
-          Offers from {peerName}
+          Pending offers from {peerName}
         </p>
       </div>
 
@@ -147,49 +129,41 @@ export function InboxPeerOffers({
       <ul className="flex flex-col gap-2">
         {offers.map((offer) => {
           const busy = busyId === offer.id;
-          const postClosed =
-            offer.post.status === "RESOLVED" ||
-            offer.post.status === "CANCELLED" ||
-            offer.post.status === "IN_PROGRESS";
           return (
             <li
               key={offer.id}
               className="rounded-xl border border-border bg-card px-2.5 py-2"
             >
-              <div className="flex items-start justify-between gap-2">
-                <p className="min-w-0 truncate text-xs font-medium text-foreground">
-                  {offer.post.title}
-                </p>
-                <Badge
-                  variant="outline"
-                  className={`shrink-0 ${statusBadgeClass(offer.status)}`}
+              <p className="min-w-0 truncate text-xs font-medium text-foreground">
+                {offer.post.title}
+              </p>
+              <div className="mt-2 flex gap-1.5">
+                <Button
+                  type="button"
+                  size="xs"
+                  className="h-7 cursor-pointer"
+                  disabled={busy}
+                  onClick={() => void onAccept(offer)}
                 >
-                  {OFFER_STATUS_LABELS[offer.status]}
-                </Badge>
+                  {busy ? (
+                    <LoaderCircle
+                      className="size-3.5 animate-spin"
+                      aria-hidden
+                    />
+                  ) : null}
+                  Accept
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="h-7 cursor-pointer"
+                  disabled={busy}
+                  onClick={() => void onDeny(offer)}
+                >
+                  Deny
+                </Button>
               </div>
-              {offer.status === "PENDING" && !postClosed ? (
-                <div className="mt-2 flex gap-1.5">
-                  <Button
-                    type="button"
-                    size="xs"
-                    className="h-7 cursor-pointer"
-                    disabled={busy}
-                    onClick={() => void onAccept(offer)}
-                  >
-                    Accept
-                  </Button>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    className="h-7 cursor-pointer"
-                    disabled={busy}
-                    onClick={() => void onDeny(offer)}
-                  >
-                    Deny
-                  </Button>
-                </div>
-              ) : null}
             </li>
           );
         })}
