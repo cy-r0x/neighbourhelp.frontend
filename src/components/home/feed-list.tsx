@@ -34,6 +34,10 @@ type FeedListProps = {
   filters?: FeedFilters;
   pageSize?: number;
   onMessageAuthor?: (peerId: string) => void;
+  onRequestFeedback?: (payload: {
+    helpRequestId: string;
+    helperName?: string | null;
+  }) => void;
   onFeedSnapshot?: (
     posts: NearbyFeedPost[],
     viewerLocation: { latitude: number; longitude: number } | null,
@@ -61,6 +65,7 @@ export function FeedList({
   filters,
   pageSize = 5,
   onMessageAuthor,
+  onRequestFeedback,
   onFeedSnapshot,
 }: FeedListProps) {
   const [posts, setPosts] = useState<NearbyFeedPost[]>([]);
@@ -260,6 +265,7 @@ export function FeedList({
             onMessage={(item) => {
               onMessageAuthor?.(item.author.id);
             }}
+            onRequestFeedback={onRequestFeedback}
             onPostPatch={(next) => {
               const statusFilter = filters?.status || "";
               const visibleInFilter =

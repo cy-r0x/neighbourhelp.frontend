@@ -9,7 +9,8 @@ export type HelpDataChangeReason =
   | "accept"
   | "deny"
   | "resolve"
-  | "cancel";
+  | "cancel"
+  | "feedback";
 
 export type HelpDataChangeDetail = {
   reason: HelpDataChangeReason;

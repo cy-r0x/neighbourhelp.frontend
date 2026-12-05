@@ -1,5 +1,6 @@
 "use client";
 
+import { FeedbackDialog } from "@/components/home/feedback-dialog";
 import { FeedComposer } from "@/components/home/feed-composer";
 import {
   FeedFiltersBar,
@@ -46,6 +47,10 @@ export function NearbyFeed({
   const [viewerLocation, setViewerLocation] = useState<{
     latitude: number;
     longitude: number;
+  } | null>(null);
+  const [feedbackTarget, setFeedbackTarget] = useState<{
+    helpRequestId: string;
+    helperName?: string | null;
   } | null>(null);
 
   useEffect(() => {
@@ -101,12 +106,22 @@ export function NearbyFeed({
           filters={filters}
           pageSize={view === "map" ? 40 : 5}
           onMessageAuthor={onMessageAuthor}
+          onRequestFeedback={setFeedbackTarget}
           onFeedSnapshot={(posts, location) => {
             setMapPosts(posts);
             setViewerLocation(location);
           }}
         />
       </div>
+
+      <FeedbackDialog
+        open={!!feedbackTarget}
+        helpRequestId={feedbackTarget?.helpRequestId ?? null}
+        helperName={feedbackTarget?.helperName}
+        onOpenChange={(open) => {
+          if (!open) setFeedbackTarget(null);
+        }}
+      />
     </div>
   );
 }

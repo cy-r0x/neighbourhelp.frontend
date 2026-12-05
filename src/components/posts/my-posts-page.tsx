@@ -1,6 +1,7 @@
 "use client";
 
 import { AppHomeHeader } from "@/components/home/app-home-header";
+import { FeedbackDialog } from "@/components/home/feedback-dialog";
 import { HelpRequestFormDialog } from "@/components/home/help-request-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ import {
   LoaderCircle,
   Pencil,
   Plus,
+  Star,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -64,11 +66,13 @@ function MyPostCard({
   busy,
   onEdit,
   onDelete,
+  onLeaveFeedback,
 }: {
   post: HelpRequest;
   busy: boolean;
   onEdit: (post: HelpRequest) => void;
   onDelete: (post: HelpRequest) => void;
+  onLeaveFeedback?: (post: HelpRequest) => void;
 }) {
   const categoryLabel =
     CATEGORY_LABELS[post.category as HelpCategory] ?? post.category;
@@ -175,6 +179,17 @@ function MyPostCard({
         ) : null}
 
         <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+          {post.feedbackPending ? (
+            <Button
+              type="button"
+              className="h-10 cursor-pointer rounded-xl gap-2"
+              disabled={busy}
+              onClick={() => onLeaveFeedback?.(post)}
+            >
+              <Star className="size-4" aria-hidden />
+              Leave feedback
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -216,6 +231,10 @@ export function MyPostsPage() {
   const [deleting, setDeleting] = useState<HelpRequest | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [feedbackTarget, setFeedbackTarget] = useState<{
+    helpRequestId: string;
+    helperName?: string | null;
+  } | null>(null);
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const displayName =
@@ -415,6 +434,12 @@ export function MyPostsPage() {
                   setDeleting(item);
                   setDeleteError(null);
                 }}
+                onLeaveFeedback={(item) =>
+                  setFeedbackTarget({
+                    helpRequestId: item.id,
+                    helperName: item.acceptedOffer?.helperName,
+                  })
+                }
               />
             ))}
             <div ref={sentinelRef} className="h-4" aria-hidden />
@@ -429,6 +454,15 @@ export function MyPostsPage() {
           </div>
         )}
       </main>
+
+      <FeedbackDialog
+        open={!!feedbackTarget}
+        helpRequestId={feedbackTarget?.helpRequestId ?? null}
+        helperName={feedbackTarget?.helperName}
+        onOpenChange={(open) => {
+          if (!open) setFeedbackTarget(null);
+        }}
+      />
 
       <HelpRequestFormDialog
         open={!!editing}

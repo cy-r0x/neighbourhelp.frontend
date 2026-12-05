@@ -53,6 +53,12 @@ export type OfferSummary = {
   helperName?: string;
 };
 
+export type FeedbackSummary = {
+  id: string;
+  rating: number;
+  comment: string | null;
+};
+
 export type HelpRequest = {
   id: string;
   title: string;
@@ -73,6 +79,8 @@ export type HelpRequest = {
   offerCount?: number;
   myOffer?: OfferSummary | null;
   acceptedOffer?: OfferSummary | null;
+  myFeedback?: FeedbackSummary | null;
+  feedbackPending?: boolean;
 };
 
 export type HelpOffer = {
@@ -80,7 +88,12 @@ export type HelpOffer = {
   helpRequestId: string;
   status: OfferStatus;
   helper: { id: string; name: string };
-  post: { id: string; title: string; status: string };
+  post: {
+    id: string;
+    title: string;
+    status: string;
+    feedbackPending?: boolean;
+  };
   createdAt: string;
   updatedAt: string;
   cursor: string;

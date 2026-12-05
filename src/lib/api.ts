@@ -349,6 +349,36 @@ export async function cancelHelpRequest(id: string): Promise<HelpRequest> {
   return updated;
 }
 
+export async function submitFeedback(
+  id: string,
+  payload: { rating: number; comment?: string },
+): Promise<HelpRequest> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/help-requests/${id}/feedback`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      rating: payload.rating,
+      comment: payload.comment?.trim() || undefined,
+    }),
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  const updated = (await response.json()) as HelpRequest;
+  notifyHelpDataChanged({ reason: "feedback", helpRequestId: id });
+  return updated;
+}
+
 export const REPORT_REASONS = [
   "SPAM",
   "HARASSMENT",

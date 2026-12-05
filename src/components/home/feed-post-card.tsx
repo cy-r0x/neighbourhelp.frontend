@@ -47,6 +47,7 @@ import {
   MessageSquare,
   MoreHorizontal,
   Pencil,
+  Star,
   Trash2,
   X,
 } from "lucide-react";
@@ -61,6 +62,10 @@ type FeedPostCardProps = {
   onReport?: (post: NearbyFeedPost) => void;
   onMessage?: (post: NearbyFeedPost) => void;
   onPostPatch?: (post: NearbyFeedPost) => void;
+  onRequestFeedback?: (payload: {
+    helpRequestId: string;
+    helperName?: string | null;
+  }) => void;
 };
 
 function urgencyClass(urgency: Urgency) {
@@ -90,6 +95,7 @@ export function FeedPostCard({
   onReport,
   onMessage,
   onPostPatch,
+  onRequestFeedback,
 }: FeedPostCardProps) {
   const categoryLabel =
     CATEGORY_LABELS[post.category as HelpCategory] ?? post.category;
@@ -109,6 +115,9 @@ export function FeedPostCard({
   );
   const [status, setStatus] = useState(post.status);
   const [offerCount, setOfferCount] = useState(post.offerCount ?? 0);
+  const [feedbackPending, setFeedbackPending] = useState(
+    !!post.feedbackPending,
+  );
   const [offerBusy, setOfferBusy] = useState(false);
   const [statusBusy, setStatusBusy] = useState<"resolve" | "cancel" | null>(
     null,
@@ -125,12 +134,14 @@ export function FeedPostCard({
     setAcceptedOffer(post.acceptedOffer ?? null);
     setStatus(post.status);
     setOfferCount(post.offerCount ?? 0);
+    setFeedbackPending(!!post.feedbackPending);
   }, [
     post.id,
     post.myOffer,
     post.acceptedOffer,
     post.status,
     post.offerCount,
+    post.feedbackPending,
   ]);
 
   useEffect(() => {
@@ -345,13 +356,19 @@ export function FeedPostCard({
                         try {
                           const updated = await resolveHelpRequest(post.id);
                           setStatus("RESOLVED");
+                          setFeedbackPending(!!updated.feedbackPending);
+                          onRequestFeedback?.({
+                            helpRequestId: post.id,
+                            helperName:
+                              updated.acceptedOffer?.helperName ??
+                              acceptedOffer?.helperName,
+                          });
                           onPostPatch?.({
                             ...post,
-                            status: "RESOLVED",
-                            myOffer,
-                            acceptedOffer,
-                            offerCount,
-                            updatedAt: updated.updatedAt,
+                            ...updated,
+                            author: post.author,
+                            distanceKm: post.distanceKm,
+                            cursor: post.cursor,
                           });
                         } catch (err) {
                           setOfferError(
@@ -394,6 +411,7 @@ export function FeedPostCard({
                             myOffer,
                             acceptedOffer,
                             offerCount: 0,
+                            feedbackPending: false,
                             updatedAt: updated.updatedAt,
                           });
                         } catch (err) {
@@ -417,6 +435,20 @@ export function FeedPostCard({
                     </Button>
                   ) : null}
                 </div>
+              ) : feedbackPending ? (
+                <Button
+                  type="button"
+                  className="h-11 min-h-11 w-full cursor-pointer gap-2 transition-colors duration-200"
+                  onClick={() =>
+                    onRequestFeedback?.({
+                      helpRequestId: post.id,
+                      helperName: acceptedOffer?.helperName,
+                    })
+                  }
+                >
+                  <Star aria-hidden />
+                  Leave feedback
+                </Button>
               ) : null}
             </div>
           ) : (

@@ -1,6 +1,7 @@
 "use client";
 
 import { AppHomeHeader } from "@/components/home/app-home-header";
+import { FeedbackDialog } from "@/components/home/feedback-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +23,7 @@ import {
   type OfferStatus,
   type RequestStatus,
 } from "@/lib/help-request";
-import { CheckCircle2, HandHelping, LoaderCircle } from "lucide-react";
+import { CheckCircle2, HandHelping, LoaderCircle, Star } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -48,6 +49,10 @@ export function OffersPage() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [postBusyId, setPostBusyId] = useState<string | null>(null);
+  const [feedbackTarget, setFeedbackTarget] = useState<{
+    helpRequestId: string;
+    helperName?: string | null;
+  } | null>(null);
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
@@ -161,7 +166,13 @@ export function OffersPage() {
     setPostBusyId(offer.helpRequestId);
     setError(null);
     try {
-      await resolveHelpRequest(offer.helpRequestId);
+      const updated = await resolveHelpRequest(offer.helpRequestId);
+      if (updated.feedbackPending) {
+        setFeedbackTarget({
+          helpRequestId: offer.helpRequestId,
+          helperName: offer.helper.name,
+        });
+      }
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Could not mark resolved.",
@@ -242,6 +253,8 @@ export function OffersPage() {
                 (postStatus === "IN_PROGRESS" ||
                   postStatus === "HELP_OFFERED" ||
                   postStatus === "OPEN");
+              const canLeaveFeedback =
+                offer.status === "ACCEPTED" && !!offer.post.feedbackPending;
 
               return (
                 <li
@@ -310,7 +323,7 @@ export function OffersPage() {
                         </div>
                       ) : null}
 
-                      {canResolve || canCancelPost ? (
+                      {canResolve || canCancelPost || canLeaveFeedback ? (
                         <div className="flex flex-wrap gap-2">
                           {canResolve ? (
                             <Button
@@ -346,6 +359,22 @@ export function OffersPage() {
                               Cancel request
                             </Button>
                           ) : null}
+                          {canLeaveFeedback ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-9 cursor-pointer gap-1.5 rounded-full"
+                              onClick={() =>
+                                setFeedbackTarget({
+                                  helpRequestId: offer.helpRequestId,
+                                  helperName: offer.helper.name,
+                                })
+                              }
+                            >
+                              <Star className="size-3.5" aria-hidden />
+                              Leave feedback
+                            </Button>
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
@@ -357,6 +386,15 @@ export function OffersPage() {
           </ul>
         )}
       </main>
+
+      <FeedbackDialog
+        open={!!feedbackTarget}
+        helpRequestId={feedbackTarget?.helpRequestId ?? null}
+        helperName={feedbackTarget?.helperName}
+        onOpenChange={(open) => {
+          if (!open) setFeedbackTarget(null);
+        }}
+      />
     </div>
   );
 }
