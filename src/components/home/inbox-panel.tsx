@@ -252,13 +252,13 @@ export function InboxMobileTrigger({
     <Button
       ref={ref}
       type="button"
-      variant="outline"
-      size="sm"
+      variant="ghost"
+      size="icon"
       onClick={onClick}
-      className="h-11 min-h-11 cursor-pointer transition-colors duration-200 lg:hidden"
+      aria-label="Open inbox"
+      className="size-10 cursor-pointer rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
     >
-      <MessageSquare data-icon="inline-start" aria-hidden />
-      Inbox
+      <MessageSquare className="size-4" aria-hidden />
     </Button>
   );
 }

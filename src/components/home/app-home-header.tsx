@@ -3,12 +3,25 @@
 import { AppLogo } from "@/components/brand/app-logo";
 import { NotificationsBell } from "@/components/home/notifications-bell";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { clearAuthSession, type PublicUser } from "@/lib/auth";
 import { dicebearUrl } from "@/lib/dicebear";
-import { FileText, HandHelping, LogOut, UserRound } from "lucide-react";
+import {
+  FileText,
+  HandHelping,
+  LogOut,
+  UserRound,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 type AppHomeHeaderProps = {
@@ -16,8 +29,21 @@ type AppHomeHeaderProps = {
   trailing?: ReactNode;
 };
 
+function navLinkClass(active: boolean) {
+  return [
+    "inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    active
+      ? "bg-primary text-primary-foreground shadow-sm"
+      : "text-muted-foreground hover:bg-background hover:text-foreground",
+  ].join(" ");
+}
+
 export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const displayName =
+    user.name?.trim() || user.email.split("@")[0] || "Neighbour";
 
   function onLogout() {
     clearAuthSession();
@@ -25,71 +51,97 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-20 border-b border-border/80 bg-card/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-3 sm:gap-4 sm:px-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <AppLogo size={32} className="size-8" priority />
-          <span className="text-base font-semibold tracking-tight text-foreground">
+          <AppLogo size={36} className="size-9" priority />
+          <span className="hidden text-[15px] font-semibold tracking-tight text-foreground sm:inline">
             NeighbourHelp
           </span>
         </Link>
 
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <nav
+          aria-label="Primary"
+          className="ml-1 flex min-w-0 flex-1 items-center"
+        >
+          <div className="inline-flex items-center gap-1 rounded-xl bg-muted/70 p-1 ring-1 ring-border/60">
+            <Link
+              href="/offers"
+              className={navLinkClass(pathname === "/offers")}
+              aria-current={pathname === "/offers" ? "page" : undefined}
+            >
+              <HandHelping className="size-4 shrink-0" aria-hidden />
+              <span className="hidden sm:inline">Offers</span>
+            </Link>
+            <Link
+              href="/my-posts"
+              className={navLinkClass(pathname === "/my-posts")}
+              aria-current={pathname === "/my-posts" ? "page" : undefined}
+            >
+              <FileText className="size-4 shrink-0" aria-hidden />
+              <span className="hidden sm:inline">My posts</span>
+            </Link>
+          </div>
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {trailing}
           <NotificationsBell />
-          <Link
-            href="/offers"
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-              pathname === "/offers"
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
-          >
-            <HandHelping className="size-4" aria-hidden />
-            <span className="hidden sm:inline">Offers</span>
-          </Link>
-          <Link
-            href="/my-posts"
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-              pathname === "/my-posts"
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
-          >
-            <FileText className="size-4" aria-hidden />
-            <span className="hidden sm:inline">My posts</span>
-          </Link>
-          <Link
-            href="/profile"
-            className="inline-flex min-w-0 items-center gap-2 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <Image
-              src={dicebearUrl(user.id, 64)}
-              alt=""
-              width={32}
-              height={32}
-              unoptimized
-              className="size-8 rounded-full bg-muted"
-            />
-            <span className="hidden truncate text-sm font-medium text-foreground sm:inline">
-              Profile
-            </span>
-            <UserRound className="size-4 text-muted-foreground sm:hidden" aria-hidden />
-          </Link>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onLogout}
-            className="cursor-pointer"
-          >
-            <LogOut data-icon="inline-start" aria-hidden />
-            <span className="hidden sm:inline">Log out</span>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-10 max-w-[11rem] cursor-pointer gap-2 rounded-full py-1 pr-2.5 pl-1 hover:bg-muted"
+                  aria-label={`Account menu for ${displayName}`}
+                />
+              }
+            >
+              <Image
+                src={dicebearUrl(user.id, 64)}
+                alt=""
+                width={32}
+                height={32}
+                unoptimized
+                className="size-8 shrink-0 rounded-full bg-muted ring-1 ring-border"
+              />
+              <span className="hidden min-w-0 truncate text-sm font-medium text-foreground md:inline">
+                {displayName}
+              </span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuLabel className="font-normal">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {displayName}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {user.email}
+                </p>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="cursor-pointer gap-2"
+                onClick={() => router.push("/profile")}
+              >
+                <UserRound className="size-4" aria-hidden />
+                Profile
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                className="cursor-pointer gap-2"
+                onClick={onLogout}
+              >
+                <LogOut className="size-4" aria-hidden />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
