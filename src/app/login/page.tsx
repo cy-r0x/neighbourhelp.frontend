@@ -5,7 +5,7 @@ export default function LoginPage() {
   return (
     <AuthCardShell
       title="Welcome Back"
-      subtitle="Sign in to continue helping — or getting help — in your neighbourhood."
+      subtitle=""
       panelTitle="Your local help network is ready."
       panelSubtitle="See nearby requests, offer a hand, and keep conversations private until you decide otherwise."
       footerPrompt="Don't have an account?"

@@ -1,5 +1,6 @@
 "use client";
 
+import { SocialAuthButtons } from "@/components/auth/social-auth-buttons";
 import { ApiError, loginUser } from "@/lib/api";
 import { saveAuthSession } from "@/lib/auth";
 import { AlertCircle, Eye, EyeOff, LoaderCircle } from "lucide-react";
@@ -101,6 +102,8 @@ export function LoginForm() {
         ) : null}
         {submitting ? "Signing in..." : "Sign In"}
       </button>
+
+      <SocialAuthButtons />
     </form>
   );
 }

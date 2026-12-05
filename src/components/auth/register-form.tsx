@@ -2,6 +2,7 @@
 
 import { AuthCardShell } from "@/components/auth/auth-card-shell";
 import type { MapLocation } from "@/components/auth/location-map-picker";
+import { SocialAuthButtons } from "@/components/auth/social-auth-buttons";
 import { ApiError, registerUser } from "@/lib/api";
 import { saveAuthSession } from "@/lib/auth";
 import {
@@ -290,6 +291,8 @@ export function RegisterForm() {
             ) : null}
             {submitting ? "Creating account..." : "Register"}
           </button>
+
+          <SocialAuthButtons compact />
         </form>
       </AuthCardShell>
 
