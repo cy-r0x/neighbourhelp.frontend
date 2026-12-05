@@ -10,14 +10,14 @@ export default function Home() {
   return (
     <HomeGate
       landing={
-        <>
+        <div className="landing-shell min-h-svh">
           <LanguageToggleFloating />
           <LandingHero />
           <LandingHowItWorks />
           <LandingTrust />
           <LandingFinalCta />
           <LandingFooter />
-        </>
+        </div>
       }
     />
   );
