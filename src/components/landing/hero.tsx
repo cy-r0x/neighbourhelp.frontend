@@ -1,6 +1,7 @@
 "use client";
 
-import Silk from "@/components/Silk";
+import Aurora from "@/components/Aurora";
+import LightRays from "@/components/LightRays";
 import { AppLogo } from "@/components/brand/app-logo";
 import { useT } from "@/components/i18n/i18n-provider";
 import Link from "next/link";
@@ -19,42 +20,66 @@ export function LandingHero() {
   }, []);
 
   return (
-    <section className="relative isolate flex min-h-[100svh] w-full flex-col justify-end overflow-hidden bg-[#0a1024]">
+    <section className="relative isolate flex min-h-[100svh] w-full flex-col justify-end overflow-hidden bg-[#060914]">
       <div className="absolute inset-0" aria-hidden>
-        <Silk
-          color="#3B4FFE"
-          sheenColor="#A8B4FF"
-          speed={reduceMotion ? 0 : 4.2}
-          scale={1.15}
-          noiseIntensity={0.55}
-          rotation={-8}
-          sheen={0.4}
-          depth={0.5}
-          glow={0.2}
-          ripple={0.3}
-          wave={0.75}
-          variation={0.5}
+        <Aurora
+          colorStops={["#1a2480", "#3b4ffe", "#8b9bff"]}
+          amplitude={1}
+          blend={0.7}
+          speed={0.75}
+          height={0.95}
+          scale={1.1}
+          glow={0.45}
+          brightness={1.15}
+          layers={2}
+          direction="top"
           mouseInteraction={!reduceMotion}
-          interactionStrength={0.55}
-          clickRipple={!reduceMotion}
           intro={!reduceMotion}
-          fade={0.08}
+          opacity={0.95}
           paused={reduceMotion}
+          className="h-full w-full"
+        />
+      </div>
+      <div className="absolute inset-0 opacity-70 mix-blend-screen" aria-hidden>
+        <LightRays
+          raysOrigin="top-center"
+          raysColor="#7B8CFF"
+          raysSpeed={reduceMotion ? 0 : 0.9}
+          lightSpread={0.6}
+          rayLength={1.6}
+          rayDensity={1.2}
+          raySharpness={0.6}
+          glow={0.4}
+          haze={0.15}
+          atmosphere={0.35}
+          intensity={1.1}
+          pulsating={false}
+          fadeDistance={0.95}
+          saturation={0.95}
+          followMouse={!reduceMotion}
+          mouseInfluence={0.14}
+          cursorShadow={false}
+          clickPulse={false}
+          noiseAmount={0.03}
+          distortion={0.18}
+          intro={!reduceMotion}
+          opacity={0.85}
           className="h-full w-full"
         />
       </div>
 
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#070b16]/80 via-[#070b16]/20 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#060914]/92 via-[#060914]/35 to-transparent"
       />
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 pt-28 pb-16 sm:px-8 sm:pt-32 sm:pb-20 lg:pb-24">
         <div className="landing-fade-up max-w-3xl">
           <div className="flex items-center gap-3.5 sm:gap-4">
             <AppLogo
+              clear
               size={64}
-              className="size-14 rounded-2xl sm:size-16"
+              className="size-14 sm:size-16"
               priority
             />
             <p className="font-display text-[2.75rem] leading-none tracking-tight text-white sm:text-6xl md:text-7xl lg:text-[5.25rem]">

@@ -12,7 +12,7 @@ export function LandingFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <AppLogo size={28} className="size-7" />
+            <AppLogo clear size={28} className="size-7" />
             <p className="font-display text-2xl tracking-tight text-[var(--landing-ink)]">
               {t("brand.name")}
             </p>

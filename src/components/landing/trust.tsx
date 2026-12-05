@@ -26,7 +26,7 @@ export function LandingTrust() {
             >
               999
             </a>
-            {t("landing.trustBodyAfter")}
+            . {t("landing.trustBodyAfter")}
           </p>
           <p className="font-display mt-10 text-[5.5rem] leading-none tracking-tight text-destructive/90 sm:text-[7rem]">
             999

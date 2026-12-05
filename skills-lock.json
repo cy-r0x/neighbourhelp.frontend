@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "anti-ai-slop": {
+      "commit": "8e91a380df84c369293891e747ef83499c065934",
+      "computedHash": "289bcb01a3749f4a5de68d9d8fae18bfdf1b8c8846abfae9471e62646ba42be2",
+      "skillPath": "SKILL.md",
+      "source": "Vitrehac/anti-ai-slop",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

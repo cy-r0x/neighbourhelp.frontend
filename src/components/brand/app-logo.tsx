@@ -5,21 +5,28 @@ type AppLogoProps = {
   className?: string;
   size?: number;
   priority?: boolean;
+  /** Transparent corners for dark surfaces. */
+  clear?: boolean;
 };
 
 export function AppLogo({
   className,
   size = 32,
   priority = false,
+  clear = false,
 }: AppLogoProps) {
   return (
     <Image
-      src="/brand/logo.webp"
+      src={clear ? "/brand/logo-clear.png" : "/brand/logo.webp"}
       alt="NeighbourHelp"
       width={size}
       height={size}
       priority={priority}
-      className={cn("rounded-lg object-cover", className)}
+      unoptimized={clear}
+      className={cn(
+        clear ? "rounded-none object-contain" : "rounded-lg object-contain",
+        className,
+      )}
     />
   );
 }
