@@ -249,29 +249,72 @@ export function InboxThread({
               </p>
             </div>
           ) : (
-            <ul className="space-y-2.5">
-              {messages.map((message) => {
+            <ul className="flex flex-col gap-1">
+              {messages.map((message, index) => {
                 const mine = message.senderId === currentUserId;
+                const prev = messages[index - 1];
+                const next = messages[index + 1];
+                const sameAsPrev = prev?.senderId === message.senderId;
+                const sameAsNext = next?.senderId === message.senderId;
+                const showAvatar = !mine && !sameAsNext;
+                const showTime = !sameAsNext;
+
+                const bubbleRadius = mine
+                  ? [
+                      "rounded-2xl",
+                      sameAsPrev ? "rounded-tr-md" : "rounded-tr-2xl",
+                      sameAsNext ? "rounded-br-md" : "rounded-br-sm",
+                    ].join(" ")
+                  : [
+                      "rounded-2xl",
+                      sameAsPrev ? "rounded-tl-md" : "rounded-tl-2xl",
+                      sameAsNext ? "rounded-bl-md" : "rounded-bl-sm",
+                    ].join(" ");
+
                 return (
                   <li
                     key={message.id}
-                    className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                    className={`flex items-end gap-2 ${
+                      mine ? "justify-end" : "justify-start"
+                    } ${sameAsPrev ? "mt-0.5" : "mt-2.5 first:mt-0"}`}
                   >
+                    {!mine ? (
+                      <div className="mb-0.5 w-7 shrink-0">
+                        {showAvatar ? (
+                          <Image
+                            src={dicebearUrl(conversation.peer.id, 56)}
+                            alt=""
+                            width={28}
+                            height={28}
+                            unoptimized
+                            className="size-7 rounded-full bg-muted ring-1 ring-border"
+                          />
+                        ) : null}
+                      </div>
+                    ) : null}
+
                     <div
-                      className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                        mine
-                          ? "rounded-br-md bg-primary text-on-primary"
-                          : "rounded-bl-md bg-muted text-foreground"
+                      className={`flex max-w-[78%] flex-col ${
+                        mine ? "items-end" : "items-start"
                       }`}
                     >
-                      <p>{message.body}</p>
-                      <p
-                        className={`mt-1 text-[10px] ${
-                          mine ? "text-on-primary/80" : "text-muted-foreground"
+                      <div
+                        className={`px-3.5 py-2 text-[13px] leading-snug break-words whitespace-pre-wrap shadow-sm ${bubbleRadius} ${
+                          mine
+                            ? "bg-primary text-on-primary"
+                            : "border border-border/70 bg-card text-foreground"
                         }`}
                       >
-                        {formatInboxTime(message.createdAt)}
-                      </p>
+                        <p>{message.body}</p>
+                      </div>
+                      {showTime ? (
+                        <time
+                          dateTime={message.createdAt}
+                          className="mt-1 px-1 text-[10px] tabular-nums text-muted-foreground"
+                        >
+                          {formatInboxTime(message.createdAt)}
+                        </time>
+                      ) : null}
                     </div>
                   </li>
                 );
