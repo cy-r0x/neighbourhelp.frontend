@@ -10,7 +10,7 @@ type NearbyFeedProps = {
 
 export function NearbyFeed({ user }: NearbyFeedProps) {
   return (
-    <div className="mx-auto w-full max-w-[680px] space-y-4 px-3 py-4 sm:px-4 sm:py-6">
+    <div className="mx-auto w-full max-w-[680px] space-y-4 lg:mx-0 lg:max-w-none">
       <FeedComposer user={user} />
       <FeedList />
     </div>

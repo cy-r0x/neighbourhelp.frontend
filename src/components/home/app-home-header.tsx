@@ -6,12 +6,14 @@ import { dicebearUrl } from "@/lib/dicebear";
 import { HandHelping, LogOut, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 type AppHomeHeaderProps = {
   user: PublicUser;
+  trailing?: ReactNode;
 };
 
-export function AppHomeHeader({ user }: AppHomeHeaderProps) {
+export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
   function onLogout() {
     clearAuthSession();
     window.location.assign("/");
@@ -19,7 +21,7 @@ export function AppHomeHeader({ user }: AppHomeHeaderProps) {
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           href="/"
           className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -33,6 +35,7 @@ export function AppHomeHeader({ user }: AppHomeHeaderProps) {
         </Link>
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          {trailing}
           <Link
             href="/profile"
             className="inline-flex min-w-0 items-center gap-2 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
