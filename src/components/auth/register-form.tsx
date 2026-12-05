@@ -1,0 +1,224 @@
+"use client";
+
+import { ApiError, registerUser } from "@/lib/api";
+import { saveAuthSession } from "@/lib/auth";
+import {
+  AlertCircle,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  MapPin,
+  Phone,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
+
+type LocationState = {
+  latitude: number;
+  longitude: number;
+} | null;
+
+export function RegisterForm() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [label, setLabel] = useState("");
+  const [location, setLocation] = useState<LocationState>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function detectLocation() {
+    setError(null);
+
+    if (!navigator.geolocation) {
+      setError("Geolocation is not supported in this browser.");
+      return;
+    }
+
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setLocating(false);
+      },
+      () => {
+        setError(
+          "Could not read your location. Allow location access and try again.",
+        );
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    if (!location) {
+      setError('Location is required. Use "Use my location" first.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await registerUser({
+        email: email.trim(),
+        password,
+        phone: phone.trim() || undefined,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        label: label.trim() || undefined,
+      });
+      saveAuthSession(result);
+      router.push("/");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Registration failed. Try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-5">
+      {error ? (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-3 text-sm text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>{error}</p>
+        </div>
+      ) : null}
+
+      <label className="block space-y-2">
+        <span className="text-sm font-medium text-foreground">Email</span>
+        <input
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="min-h-11 w-full rounded-md border border-border bg-card px-3 text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
+          placeholder="you@example.com"
+        />
+      </label>
+
+      <label className="block space-y-2">
+        <span className="text-sm font-medium text-foreground">
+          Phone{" "}
+          <span className="font-normal text-muted-foreground">(optional)</span>
+        </span>
+        <div className="relative">
+          <Phone
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <input
+            type="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="min-h-11 w-full rounded-md border border-border bg-card py-2 pr-3 pl-10 text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
+            placeholder="+880..."
+          />
+        </div>
+      </label>
+
+      <label className="block space-y-2">
+        <span className="text-sm font-medium text-foreground">Password</span>
+        <div className="relative">
+          <input
+            type={showPassword ? "text" : "password"}
+            required
+            minLength={6}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="min-h-11 w-full rounded-md border border-border bg-card py-2 pr-11 pl-3 text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
+            placeholder="At least 6 characters"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((value) => !value)}
+            className="absolute top-1/2 right-2 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+          >
+            {showPassword ? (
+              <EyeOff className="size-4" aria-hidden />
+            ) : (
+              <Eye className="size-4" aria-hidden />
+            )}
+          </button>
+        </div>
+      </label>
+
+      <div className="space-y-3 rounded-md border border-border bg-card p-4">
+        <div className="flex items-start gap-3">
+          <MapPin className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-foreground">Your area</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Required so we can match nearby help. Exact address stays private.
+            </p>
+            {location ? (
+              <p className="mt-2 font-mono text-xs text-foreground">
+                {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-muted-foreground">
+                No location set yet
+              </p>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={detectLocation}
+          disabled={locating}
+          className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-muted px-4 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-border/60 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {locating ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          ) : (
+            <MapPin className="size-4" aria-hidden />
+          )}
+          {locating ? "Detecting location..." : "Use my location"}
+        </button>
+        <label className="block space-y-2">
+          <span className="text-sm font-medium text-foreground">
+            Area label{" "}
+            <span className="font-normal text-muted-foreground">(optional)</span>
+          </span>
+          <input
+            type="text"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            className="min-h-11 w-full rounded-md border border-border bg-background px-3 text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30"
+            placeholder="e.g. Banani, Dhaka"
+          />
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        disabled={submitting}
+        className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-4 text-base font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {submitting ? (
+          <LoaderCircle className="size-4 animate-spin" aria-hidden />
+        ) : null}
+        {submitting ? "Creating account..." : "Create account"}
+      </button>
+    </form>
+  );
+}
