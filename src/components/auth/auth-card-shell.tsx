@@ -1,5 +1,5 @@
 import { AuthBrand } from "@/components/auth/auth-brand";
-import { AuthOrbBackground } from "@/components/auth/auth-orb-background";
+import { AuthIridescenceBackground } from "@/components/auth/auth-iridescence-background";
 import { AuthPreview } from "@/components/auth/auth-preview";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -72,7 +72,7 @@ export function AuthCardShell({
             panel
           ) : (
             <>
-              <AuthOrbBackground />
+              <AuthIridescenceBackground />
 
               <div className="relative z-10 flex flex-1 flex-col justify-between px-8 py-10 lg:px-10 lg:py-12">
                 <div className="max-w-md">
