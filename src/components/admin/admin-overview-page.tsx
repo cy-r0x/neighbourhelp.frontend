@@ -1,10 +1,9 @@
 "use client";
 
-import { AdminGate } from "@/components/admin/admin-gate";
+import { AdminGate, useAdminUser } from "@/components/admin/admin-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { Button } from "@/components/ui/button";
 import { ApiError, fetchAdminStats, type AdminStats } from "@/lib/api";
-import type { PublicUser } from "@/lib/auth";
 import { STATUS_LABELS, type RequestStatus } from "@/lib/help-request";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -25,12 +24,13 @@ function StatCard({ label, value }: { label: string; value: number | string }) {
 export function AdminOverviewPage() {
   return (
     <AdminGate>
-      {(user) => <AdminOverviewInner user={user} />}
+      <AdminOverviewInner />
     </AdminGate>
   );
 }
 
-function AdminOverviewInner({ user }: { user: PublicUser }) {
+function AdminOverviewInner() {
+  const user = useAdminUser();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

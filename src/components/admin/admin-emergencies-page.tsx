@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminGate } from "@/components/admin/admin-gate";
+import { AdminGate, useAdminUser } from "@/components/admin/admin-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,6 @@ import {
   fetchAdminEmergencies,
   type AdminEmergencyRow,
 } from "@/lib/api";
-import type { PublicUser } from "@/lib/auth";
 import { formatRelativeTime } from "@/lib/feed-mock";
 import { STATUS_LABELS, type RequestStatus } from "@/lib/help-request";
 import { AlertCircle, LoaderCircle } from "lucide-react";
@@ -18,12 +17,13 @@ import { useCallback, useEffect, useState } from "react";
 export function AdminEmergenciesPage() {
   return (
     <AdminGate>
-      {(user) => <AdminEmergenciesInner user={user} />}
+      <AdminEmergenciesInner />
     </AdminGate>
   );
 }
 
-function AdminEmergenciesInner({ user }: { user: PublicUser }) {
+function AdminEmergenciesInner() {
+  const user = useAdminUser();
   const [items, setItems] = useState<AdminEmergencyRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

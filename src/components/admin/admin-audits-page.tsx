@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminGate } from "@/components/admin/admin-gate";
+import { AdminGate, useAdminUser } from "@/components/admin/admin-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,18 +9,20 @@ import {
   fetchAdminAudits,
   type AdminAuditRow,
 } from "@/lib/api";
-import type { PublicUser } from "@/lib/auth";
 import { formatRelativeTime } from "@/lib/feed-mock";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 export function AdminAuditsPage() {
   return (
-    <AdminGate>{(user) => <AdminAuditsInner user={user} />}</AdminGate>
+    <AdminGate>
+      <AdminAuditsInner />
+    </AdminGate>
   );
 }
 
-function AdminAuditsInner({ user }: { user: PublicUser }) {
+function AdminAuditsInner() {
+  const user = useAdminUser();
   const [items, setItems] = useState<AdminAuditRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

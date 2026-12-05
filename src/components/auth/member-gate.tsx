@@ -1,19 +1,18 @@
 "use client";
 
-import { getStoredUser, type PublicUser } from "@/lib/auth";
+import { getStoredUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/roles";
 import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
 type MemberGateProps = {
-  children: (user: PublicUser) => ReactNode;
+  children: ReactNode;
 };
 
 /** Ensures a signed-in non-admin user for member app pages. */
 export function MemberGate({ children }: MemberGateProps) {
   const router = useRouter();
-  const [user, setUser] = useState<PublicUser | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -26,11 +25,10 @@ export function MemberGate({ children }: MemberGateProps) {
       router.replace("/admin");
       return;
     }
-    setUser(stored);
     setReady(true);
   }, [router]);
 
-  if (!ready || !user) {
+  if (!ready) {
     return (
       <div className="flex min-h-svh items-center justify-center bg-background">
         <LoaderCircle
@@ -41,5 +39,5 @@ export function MemberGate({ children }: MemberGateProps) {
     );
   }
 
-  return <>{children(user)}</>;
+  return <>{children}</>;
 }
