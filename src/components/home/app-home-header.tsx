@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -17,6 +18,7 @@ import {
   FileText,
   HandHelping,
   LogOut,
+  Shield,
   UserRound,
 } from "lucide-react";
 import Image from "next/image";
@@ -44,6 +46,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
   const router = useRouter();
   const displayName =
     user.name?.trim() || user.email.split("@")[0] || "Neighbour";
+  const isStaff = user.role === "MODERATOR" || user.role === "ADMIN";
 
   function onLogout() {
     clearAuthSession();
@@ -84,6 +87,16 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
               <FileText className="size-4 shrink-0" aria-hidden />
               <span className="hidden sm:inline">My posts</span>
             </Link>
+            {isStaff ? (
+              <Link
+                href="/mod"
+                className={navLinkClass(pathname === "/mod")}
+                aria-current={pathname === "/mod" ? "page" : undefined}
+              >
+                <Shield className="size-4 shrink-0" aria-hidden />
+                <span className="hidden sm:inline">Mod</span>
+              </Link>
+            ) : null}
           </div>
         </nav>
 
@@ -115,31 +128,46 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
               </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
-              <DropdownMenuLabel className="font-normal">
-                <p className="truncate text-sm font-medium text-foreground">
-                  {displayName}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {user.email}
-                </p>
-              </DropdownMenuLabel>
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="font-normal">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {displayName}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {user.email}
+                  </p>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="cursor-pointer gap-2"
-                onClick={() => router.push("/profile")}
-              >
-                <UserRound className="size-4" aria-hidden />
-                Profile
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  className="cursor-pointer gap-2"
+                  onClick={() => router.push("/profile")}
+                >
+                  <UserRound className="size-4" aria-hidden />
+                  Profile
+                </DropdownMenuItem>
+                {isStaff ? (
+                  <DropdownMenuItem
+                    className="cursor-pointer gap-2"
+                    onClick={() => router.push("/mod")}
+                  >
+                    <Shield className="size-4" aria-hidden />
+                    Review queue
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                className="cursor-pointer gap-2"
-                onClick={onLogout}
-              >
-                <LogOut className="size-4" aria-hidden />
-                Log out
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="cursor-pointer gap-2"
+                  onClick={onLogout}
+                >
+                  <LogOut className="size-4" aria-hidden />
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

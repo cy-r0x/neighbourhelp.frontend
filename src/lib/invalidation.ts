@@ -12,7 +12,9 @@ export type HelpDataChangeReason =
   | "resolve"
   | "cancel"
   | "feedback"
-  | "emergency-report";
+  | "emergency-report"
+  | "report"
+  | "moderation";
 
 export type HelpDataChangeDetail = {
   reason: HelpDataChangeReason;

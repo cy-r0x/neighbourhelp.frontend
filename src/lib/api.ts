@@ -459,6 +459,126 @@ export async function reportHelpRequest(
   if (!response.ok) {
     throw await parseError(response);
   }
+
+  notifyHelpDataChanged({ reason: "report", helpRequestId: id });
+}
+
+export type ModerationQueueReport = {
+  id: string;
+  reason: ReportReason;
+  details: string | null;
+  status: string;
+  createdAt: string;
+  reporter: { id: string; name: string };
+};
+
+export type ModerationQueueItem = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  urgency: string;
+  status: string;
+  isEmergency: boolean;
+  createdAt: string;
+  updatedAt: string;
+  pendingReportCount: number;
+  author: { id: string; name: string };
+  reports: ModerationQueueReport[];
+  cursor: string;
+};
+
+export type ModerationQueuePage = {
+  items: ModerationQueueItem[];
+  nextCursor: string | null;
+};
+
+export type ModerationActionResult = {
+  helpRequestId: string;
+  status: string;
+  decision: "DISMISS" | "REMOVE";
+};
+
+export async function fetchModerationQueue(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<ModerationQueuePage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/moderation/queue${query ? `?${query}` : ""}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<ModerationQueuePage>;
+}
+
+export async function dismissModerationPost(
+  id: string,
+  payload?: { note?: string },
+): Promise<ModerationActionResult> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/moderation/posts/${id}/dismiss`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ note: payload?.note?.trim() || undefined }),
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  const result = (await response.json()) as ModerationActionResult;
+  notifyHelpDataChanged({ reason: "moderation", helpRequestId: id });
+  return result;
+}
+
+export async function removeModerationPost(
+  id: string,
+  payload?: { note?: string },
+): Promise<ModerationActionResult> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/moderation/posts/${id}/remove`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ note: payload?.note?.trim() || undefined }),
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  const result = (await response.json()) as ModerationActionResult;
+  notifyHelpDataChanged({ reason: "moderation", helpRequestId: id });
+  return result;
 }
 
 export type ConversationPeer = {
