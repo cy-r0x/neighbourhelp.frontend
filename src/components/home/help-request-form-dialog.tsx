@@ -76,6 +76,8 @@ export function HelpRequestFormDialog({
 }: HelpRequestFormDialogProps) {
   const t = useT();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pickingFileRef = useRef(false);
+  const wasOpenRef = useRef(false);
   const isEdit = mode === "edit";
 
   const [title, setTitle] = useState("");
@@ -93,7 +95,9 @@ export function HelpRequestFormDialog({
   const [previews, setPreviews] = useState<MediaPreview[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (!justOpened) return;
 
     if (isEdit && initialPost) {
       setTitle(initialPost.title);
@@ -134,9 +138,28 @@ export function HelpRequestFormDialog({
     };
   }, [files]);
 
+  useEffect(() => {
+    if (!open) return;
+    const endPicking = () => {
+      // Native file dialog restores window focus when it closes.
+      window.setTimeout(() => {
+        pickingFileRef.current = false;
+      }, 0);
+    };
+    window.addEventListener("focus", endPicking);
+    return () => window.removeEventListener("focus", endPicking);
+  }, [open]);
+
   function handleOpenChange(next: boolean) {
-    if (submitting || mapOpen) return;
+    // Keep dialog open while native file picker / map modal has focus.
+    if (!next && (submitting || mapOpen || pickingFileRef.current)) return;
     onOpenChange(next);
+  }
+
+  function openFilePicker() {
+    if (submitting || isEdit) return;
+    pickingFileRef.current = true;
+    fileInputRef.current?.click();
   }
 
   function useMyLocation() {
@@ -230,7 +253,12 @@ export function HelpRequestFormDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleOpenChange}>
+      <Dialog
+        open={open}
+        onOpenChange={handleOpenChange}
+        // Prevent dismiss while native file picker / nested map steals focus.
+        disablePointerDismissal
+      >
         <DialogContent
           className="flex max-h-[min(92svh,760px)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
           showCloseButton={!submitting}
@@ -298,13 +326,16 @@ export function HelpRequestFormDialog({
               <div className="space-y-3">
                 {!isEdit ? (
                   <>
+                    {/* sr-only (not display:none) so Chromium allows programmatic .click() */}
                     <input
                       ref={fileInputRef}
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
                       multiple
-                      className="hidden"
+                      className="sr-only"
+                      tabIndex={-1}
                       onChange={(e) => {
+                        pickingFileRef.current = false;
                         onPickFiles(e.target.files);
                         e.target.value = "";
                       }}
@@ -314,7 +345,7 @@ export function HelpRequestFormDialog({
                         type="button"
                         variant="outline"
                         className="h-11 cursor-pointer gap-2 rounded-xl"
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={openFilePicker}
                         disabled={submitting}
                       >
                         <ImagePlus className="size-4" aria-hidden />
@@ -366,7 +397,7 @@ export function HelpRequestFormDialog({
                           <li>
                             <button
                               type="button"
-                              onClick={() => fileInputRef.current?.click()}
+                              onClick={openFilePicker}
                               disabled={submitting}
                               className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             >

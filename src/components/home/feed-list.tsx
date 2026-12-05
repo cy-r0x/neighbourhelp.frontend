@@ -122,20 +122,19 @@ export function FeedList({
           status: filters?.status || undefined,
           radiusKm: filters?.radiusKm,
         });
+        let merged: NearbyFeedPost[] = [];
         setPosts((prev) => {
           const base = reset ? [] : prev;
           const seen = new Set(base.map((post) => post.id));
           const next = page.items.filter((post) => !seen.has(post.id));
-          const merged = [...base, ...next];
-          snapshotRef.current?.(merged, page.viewerLocation ?? null);
+          merged = [...base, ...next];
           return merged;
         });
         cursorRef.current = page.nextCursor;
         hasMoreRef.current = page.nextCursor !== null;
         setHasMore(page.nextCursor !== null);
-        if (page.items.length === 0 && reset) {
-          snapshotRef.current?.([], page.viewerLocation ?? null);
-        }
+        // Call after setState updater — never inside it (updates NearbyFeed).
+        snapshotRef.current?.(merged, page.viewerLocation ?? null);
       } catch (err) {
         setError(
           err instanceof ApiError ? err.message : "Could not load more posts.",
