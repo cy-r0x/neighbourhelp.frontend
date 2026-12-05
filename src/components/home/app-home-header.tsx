@@ -3,9 +3,10 @@
 import { Button } from "@/components/ui/button";
 import { clearAuthSession, type PublicUser } from "@/lib/auth";
 import { dicebearUrl } from "@/lib/dicebear";
-import { HandHelping, LogOut, UserRound } from "lucide-react";
+import { FileText, HandHelping, LogOut, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 type AppHomeHeaderProps = {
@@ -14,6 +15,8 @@ type AppHomeHeaderProps = {
 };
 
 export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
+  const pathname = usePathname();
+
   function onLogout() {
     clearAuthSession();
     window.location.assign("/");
@@ -36,6 +39,17 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {trailing}
+          <Link
+            href="/my-posts"
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+              pathname === "/my-posts"
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            <FileText className="size-4" aria-hidden />
+            <span className="hidden sm:inline">My posts</span>
+          </Link>
           <Link
             href="/profile"
             className="inline-flex min-w-0 items-center gap-2 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

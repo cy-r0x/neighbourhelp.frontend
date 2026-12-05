@@ -116,6 +116,91 @@ export async function createHelpRequest(payload: {
   return response.json() as Promise<HelpRequest>;
 }
 
+export type HelpRequestPage = {
+  items: HelpRequest[];
+  nextCursor: string | null;
+};
+
+export async function fetchMyHelpRequests(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<HelpRequestPage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/help-requests/me${query ? `?${query}` : ""}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpRequestPage>;
+}
+
+export async function updateHelpRequest(
+  id: string,
+  payload: {
+    title: string;
+    description: string;
+    category: HelpCategory;
+    urgency: Urgency;
+    latitude: number;
+    longitude: number;
+  },
+): Promise<HelpRequest> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/help-requests/${id}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpRequest>;
+}
+
+export async function deleteHelpRequest(id: string): Promise<void> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/help-requests/${id}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+}
+
 function readAccessTokenSafe(): string | null {
   return getAccessToken();
 }
