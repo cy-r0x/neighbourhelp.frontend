@@ -121,6 +121,50 @@ export type HelpRequestPage = {
   nextCursor: string | null;
 };
 
+export type NearbyFeedPost = HelpRequest & {
+  distanceKm: number;
+  author: {
+    id: string;
+    name: string;
+  };
+  cursor: string;
+};
+
+export type NearbyFeedPage = {
+  items: NearbyFeedPost[];
+  nextCursor: string | null;
+};
+
+export async function fetchNearbyHelpRequests(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<NearbyFeedPage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/help-requests${query ? `?${query}` : ""}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<NearbyFeedPage>;
+}
+
 export async function fetchMyHelpRequests(options?: {
   cursor?: string | null;
   limit?: number;

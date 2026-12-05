@@ -55,7 +55,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
             className="inline-flex min-w-0 items-center gap-2 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Image
-              src={dicebearUrl(user.email || user.id, 64)}
+              src={dicebearUrl(user.id, 64)}
               alt=""
               width={32}
               height={32}

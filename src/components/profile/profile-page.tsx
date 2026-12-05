@@ -94,7 +94,7 @@ export function ProfilePage() {
           <CardContent>
             <div className="mb-6 flex items-center gap-4">
               <Image
-                src={dicebearUrl(user.email || user.id, 96)}
+                src={dicebearUrl(user.id, 96)}
                 alt=""
                 width={72}
                 height={72}

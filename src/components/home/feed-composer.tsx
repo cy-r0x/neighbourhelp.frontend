@@ -13,7 +13,6 @@ type FeedComposerProps = {
 };
 
 export function FeedComposer({ user, onCreated }: FeedComposerProps) {
-  const seed = user.email || user.id;
   const displayName =
     user.name?.trim() || user.email.split("@")[0] || "neighbour";
   const [open, setOpen] = useState(false);
@@ -28,7 +27,7 @@ export function FeedComposer({ user, onCreated }: FeedComposerProps) {
             className="flex w-full cursor-pointer items-center gap-3 rounded-xl text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Image
-              src={dicebearUrl(seed, 80)}
+              src={dicebearUrl(user.id, 80)}
               alt=""
               width={40}
               height={40}

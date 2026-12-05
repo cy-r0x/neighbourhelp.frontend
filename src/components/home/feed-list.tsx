@@ -3,12 +3,17 @@
 import { FeedListSkeleton, FeedPostSkeleton } from "@/components/home/feed-skeletons";
 import { FeedPostCard } from "@/components/home/feed-post-card";
 import { Button } from "@/components/ui/button";
-import { fetchFeedPage, type FeedPost } from "@/lib/feed-mock";
+import { ApiError, fetchNearbyHelpRequests, type NearbyFeedPost } from "@/lib/api";
 import { HandHelping } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export function FeedList() {
-  const [posts, setPosts] = useState<FeedPost[]>([]);
+type FeedListProps = {
+  currentUserId: string;
+  refreshKey?: number;
+};
+
+export function FeedList({ currentUserId, refreshKey = 0 }: FeedListProps) {
+  const [posts, setPosts] = useState<NearbyFeedPost[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,27 +23,39 @@ export function FeedList() {
   const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
 
-  const loadMore = useCallback(async () => {
-    if (loadingRef.current || !hasMoreRef.current) return;
+  const loadMore = useCallback(async (reset = false) => {
+    if (loadingRef.current) return;
+    if (!reset && !hasMoreRef.current) return;
+
     loadingRef.current = true;
     setLoading(true);
     setError(null);
 
+    if (reset) {
+      cursorRef.current = null;
+      hasMoreRef.current = true;
+      setHasMore(true);
+      setPosts([]);
+    }
+
     try {
-      const page = await fetchFeedPage({
+      const page = await fetchNearbyHelpRequests({
         cursor: cursorRef.current,
         limit: 5,
       });
       setPosts((prev) => {
-        const seen = new Set(prev.map((post) => post.id));
+        const base = reset ? [] : prev;
+        const seen = new Set(base.map((post) => post.id));
         const next = page.items.filter((post) => !seen.has(post.id));
-        return [...prev, ...next];
+        return [...base, ...next];
       });
       cursorRef.current = page.nextCursor;
       hasMoreRef.current = page.nextCursor !== null;
       setHasMore(page.nextCursor !== null);
-    } catch {
-      setError("Could not load more posts.");
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not load more posts.",
+      );
     } finally {
       setLoading(false);
       loadingRef.current = false;
@@ -46,10 +63,14 @@ export function FeedList() {
   }, []);
 
   useEffect(() => {
+    setStarted(false);
+  }, [refreshKey]);
+
+  useEffect(() => {
     if (started) return;
     setStarted(true);
-    void loadMore();
-  }, [started, loadMore]);
+    void loadMore(refreshKey > 0);
+  }, [started, loadMore, refreshKey]);
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -82,7 +103,7 @@ export function FeedList() {
           No nearby requests yet
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Be the first to post a help request for your area.
+          Posts within 5 km of your location will show up here.
         </p>
       </div>
     );
@@ -91,7 +112,11 @@ export function FeedList() {
   return (
     <div className="space-y-4" aria-busy={loading || undefined}>
       {posts.map((post) => (
-        <FeedPostCard key={post.id} post={post} />
+        <FeedPostCard
+          key={post.id}
+          post={post}
+          currentUserId={currentUserId}
+        />
       ))}
 
       <div ref={sentinelRef} className="space-y-4 py-1">
