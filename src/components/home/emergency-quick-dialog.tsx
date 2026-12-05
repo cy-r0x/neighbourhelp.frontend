@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,7 +19,6 @@ import {
 } from "@/lib/api";
 import type { PublicUser } from "@/lib/auth";
 import {
-  CATEGORY_LABELS,
   HELP_CATEGORIES,
   type HelpCategory,
   type HelpRequest,
@@ -50,6 +50,7 @@ export function EmergencyQuickDialog({
   onOpenChange,
   onSuccess,
 }: EmergencyQuickDialogProps) {
+  const t = useT();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<HelpCategory>("MEDICAL");
   const [submitting, setSubmitting] = useState(false);
@@ -83,10 +84,7 @@ export function EmergencyQuickDialog({
 
     const fresh = await fetchCurrentUser();
     if (!fresh.location) {
-      throw new ApiError(
-        400,
-        "Set your profile location first so neighbours can find this emergency.",
-      );
+      throw new ApiError(400, t("emergency.needLocation"));
     }
 
     return {
@@ -102,7 +100,7 @@ export function EmergencyQuickDialog({
 
     const trimmed = title.trim();
     if (!trimmed) {
-      setError("Add a short title for this emergency.");
+      setError(t("emergency.needTitle"));
       return;
     }
 
@@ -123,9 +121,7 @@ export function EmergencyQuickDialog({
       onOpenChange(false);
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not post emergency request.",
+        err instanceof ApiError ? err.message : t("emergency.failed"),
       );
     } finally {
       setSubmitting(false);
@@ -142,17 +138,10 @@ export function EmergencyQuickDialog({
             </span>
             <div className="min-w-0 space-y-1 pt-0.5">
               <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
-                Emergency
+                {t("emergency.title")}
               </DialogTitle>
               <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
-                If someone is in danger, call{" "}
-                <a
-                  href="tel:999"
-                  className="font-semibold text-destructive underline underline-offset-2"
-                >
-                  999
-                </a>{" "}
-                now. Then alert neighbours nearby.
+                {t("emergency.description")}
               </DialogDescription>
             </div>
           </div>
@@ -171,14 +160,14 @@ export function EmergencyQuickDialog({
             ) : null}
 
             <div className="space-y-2">
-              <Label htmlFor="emergency-title">Title</Label>
+              <Label htmlFor="emergency-title">{t("emergency.fieldTitle")}</Label>
               <Input
                 id="emergency-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
                 maxLength={120}
-                placeholder="What is the emergency?"
+                placeholder={t("emergency.titlePlaceholder")}
                 className="h-11 rounded-xl px-3.5 focus-visible:ring-2"
                 disabled={submitting}
                 autoFocus
@@ -186,7 +175,9 @@ export function EmergencyQuickDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="emergency-category">Category</Label>
+              <Label htmlFor="emergency-category">
+                {t("emergency.fieldCategory")}
+              </Label>
               <select
                 id="emergency-category"
                 value={category}
@@ -196,7 +187,7 @@ export function EmergencyQuickDialog({
               >
                 {HELP_CATEGORIES.map((value) => (
                   <option key={value} value={value}>
-                    {CATEGORY_LABELS[value]}
+                    {t(`categories.${value}`)}
                   </option>
                 ))}
               </select>
@@ -207,7 +198,7 @@ export function EmergencyQuickDialog({
               className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-destructive px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-destructive/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <Phone className="size-4" aria-hidden />
-              Call 999
+              {t("emergency.call999")}
             </a>
           </div>
 
@@ -219,7 +210,7 @@ export function EmergencyQuickDialog({
               disabled={submitting}
               onClick={() => handleOpenChange(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               type="submit"
@@ -229,7 +220,9 @@ export function EmergencyQuickDialog({
               {submitting ? (
                 <LoaderCircle className="size-4 animate-spin" aria-hidden />
               ) : null}
-              {submitting ? "Posting…" : "Alert neighbours"}
+              {submitting
+                ? t("emergency.posting")
+                : t("emergency.alertNeighbours")}
             </Button>
           </DialogFooter>
         </form>

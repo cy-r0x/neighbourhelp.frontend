@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useT } from "@/components/i18n/i18n-provider";
 import {
   ApiError,
   fetchNotifications,
@@ -37,6 +38,7 @@ function hrefForNotification(item: AppNotification): string {
 }
 
 export function NotificationsBell() {
+  const t = useT();
   const router = useRouter();
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -138,11 +140,7 @@ export function NotificationsBell() {
             variant="ghost"
             size="icon"
             className="relative size-10 cursor-pointer rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label={
-              unread > 0
-                ? `Notifications, ${unread} unread`
-                : "Notifications"
-            }
+            aria-label={t("notifications.title")}
           />
         }
       >
@@ -155,14 +153,16 @@ export function NotificationsBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(100vw-2rem,22rem)] p-0">
         <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <p className="text-sm font-semibold text-foreground">Notifications</p>
+          <p className="text-sm font-semibold text-foreground">
+            {t("notifications.title")}
+          </p>
           {unread > 0 ? (
             <button
               type="button"
               className="cursor-pointer text-xs font-medium text-primary hover:underline"
               onClick={() => void onMarkAll()}
             >
-              Mark all read
+              {t("notifications.markAllRead")}
             </button>
           ) : null}
         </div>
@@ -178,7 +178,7 @@ export function NotificationsBell() {
             </p>
           ) : items.length === 0 ? (
             <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-              No notifications yet
+              {t("notifications.empty")}
             </p>
           ) : (
             items.map((item) => (

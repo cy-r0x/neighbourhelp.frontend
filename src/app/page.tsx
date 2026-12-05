@@ -1,4 +1,5 @@
 import { HomeGate } from "@/components/home/home-gate";
+import { LanguageToggleFloating } from "@/components/i18n/language-toggle";
 import { LandingFinalCta } from "@/components/landing/final-cta";
 import { LandingHero } from "@/components/landing/hero";
 import { LandingHowItWorks } from "@/components/landing/how-it-works";
@@ -10,6 +11,7 @@ export default function Home() {
     <HomeGate
       landing={
         <>
+          <LanguageToggleFloating />
           <LandingHero />
           <LandingHowItWorks />
           <LandingTrust />

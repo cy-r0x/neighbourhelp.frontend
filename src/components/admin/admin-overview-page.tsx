@@ -2,9 +2,10 @@
 
 import { AdminGate, useAdminUser } from "@/components/admin/admin-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { ApiError, fetchAdminStats, type AdminStats } from "@/lib/api";
-import { STATUS_LABELS, type RequestStatus } from "@/lib/help-request";
+import type { RequestStatus } from "@/lib/help-request";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -30,6 +31,7 @@ export function AdminOverviewPage() {
 }
 
 function AdminOverviewInner() {
+  const t = useT();
   const user = useAdminUser();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,14 +58,14 @@ function AdminOverviewInner() {
   return (
     <AdminShell
       user={user}
-      title="Overview"
-      description="Platform totals for users, posts, reports, and emergency records."
+      title={t("admin.overview")}
+      description={t("admin.overviewDesc")}
     >
       {loading ? (
         <div className="flex justify-center py-16">
           <LoaderCircle
             className="size-6 animate-spin text-muted-foreground"
-            aria-label="Loading stats"
+            aria-label={t("common.loading")}
           />
         </div>
       ) : error ? (
@@ -81,33 +83,36 @@ function AdminOverviewInner() {
             className="mt-4 h-10 cursor-pointer rounded-xl"
             onClick={() => void load()}
           >
-            Retry
+            {t("common.retry")}
           </Button>
         </div>
       ) : stats ? (
         <div className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Users" value={stats.users} />
-            <StatCard label="Pending reports" value={stats.pendingReports} />
+            <StatCard label={t("admin.usersLabel")} value={stats.users} />
             <StatCard
-              label="Emergency simulations"
+              label={t("admin.pendingReports")}
+              value={stats.pendingReports}
+            />
+            <StatCard
+              label={t("admin.emergencySims")}
               value={stats.emergencySimulations}
             />
             <StatCard
-              label="Moderation audits"
+              label={t("admin.moderationAudits")}
               value={stats.moderationAudits}
             />
           </div>
 
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-foreground">
-              Posts by status
+              {t("admin.postsByStatus")}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {Object.entries(stats.postsByStatus).map(([status, count]) => (
                 <StatCard
                   key={status}
-                  label={STATUS_LABELS[status as RequestStatus] ?? status}
+                  label={t(`status.${status as RequestStatus}`)}
                   value={count}
                 />
               ))}

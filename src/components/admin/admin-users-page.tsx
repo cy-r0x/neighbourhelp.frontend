@@ -2,6 +2,7 @@
 
 import { AdminGate, useAdminUser } from "@/components/admin/admin-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +30,7 @@ export function AdminUsersPage() {
 }
 
 function AdminUsersInner() {
+  const t = useT();
   const user = useAdminUser();
   const [items, setItems] = useState<AdminUserRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -84,8 +86,8 @@ function AdminUsersInner() {
   return (
     <AdminShell
       user={user}
-      title="Users"
-      description="Change member, moderator, and admin roles. The last admin cannot be demoted."
+      title={t("admin.users")}
+      description={t("admin.usersDesc")}
     >
       {actionError ? (
         <div

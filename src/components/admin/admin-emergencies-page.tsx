@@ -2,6 +2,7 @@
 
 import { AdminGate, useAdminUser } from "@/components/admin/admin-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +11,7 @@ import {
   type AdminEmergencyRow,
 } from "@/lib/api";
 import { formatRelativeTime } from "@/lib/feed-mock";
-import { STATUS_LABELS, type RequestStatus } from "@/lib/help-request";
+import type { RequestStatus } from "@/lib/help-request";
 import { AlertCircle, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -23,6 +24,7 @@ export function AdminEmergenciesPage() {
 }
 
 function AdminEmergenciesInner() {
+  const t = useT();
   const user = useAdminUser();
   const [items, setItems] = useState<AdminEmergencyRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -60,14 +62,14 @@ function AdminEmergenciesInner() {
   return (
     <AdminShell
       user={user}
-      title="Emergency simulations"
-      description="Test emergency reports filed by authors. These are in-app records only."
+      title={t("admin.emergencySims")}
+      description={t("admin.emergenciesDesc")}
     >
       {loading ? (
         <div className="flex justify-center py-16">
           <LoaderCircle
             className="size-6 animate-spin text-muted-foreground"
-            aria-label="Loading emergencies"
+            aria-label={t("common.loading")}
           />
         </div>
       ) : error ? (
@@ -85,13 +87,13 @@ function AdminEmergenciesInner() {
             className="mt-4 h-10 cursor-pointer rounded-xl"
             onClick={() => void load()}
           >
-            Retry
+            {t("common.retry")}
           </Button>
         </div>
       ) : items.length === 0 ? (
         <section className="rounded-2xl bg-card px-6 py-12 text-center shadow-sm ring-1 ring-border/70">
           <p className="text-sm text-muted-foreground">
-            No emergency simulations yet.
+            {t("admin.noEmergencies")}
           </p>
         </section>
       ) : (
@@ -106,14 +108,13 @@ function AdminEmergenciesInner() {
                   variant="outline"
                   className="rounded-full border-destructive/30 bg-destructive/10 text-destructive"
                 >
-                  {row.isTest ? "Test" : "Record"}
+                  {row.isTest ? t("admin.test") : t("admin.record")}
                 </Badge>
                 <Badge
                   variant="outline"
                   className="rounded-full bg-muted/40 text-muted-foreground"
                 >
-                  {STATUS_LABELS[row.helpRequest.status as RequestStatus] ??
-                    row.helpRequest.status}
+                  {t(`status.${row.helpRequest.status as RequestStatus}`)}
                 </Badge>
                 <span className="text-xs text-muted-foreground">
                   {formatRelativeTime(row.createdAt)}

@@ -1,6 +1,7 @@
 "use client";
 
 import type { MapLocation } from "@/components/auth/location-map-picker";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,9 +19,7 @@ import {
   updateHelpRequest,
 } from "@/lib/api";
 import {
-  CATEGORY_LABELS,
   HELP_CATEGORIES,
-  URGENCY_LABELS,
   URGENCY_LEVELS,
   type HelpCategory,
   type HelpRequest,
@@ -75,6 +74,7 @@ export function HelpRequestFormDialog({
   onOpenChange,
   onSuccess,
 }: HelpRequestFormDialogProps) {
+  const t = useT();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isEdit = mode === "edit";
 
@@ -416,7 +416,7 @@ export function HelpRequestFormDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="help-category">Category</Label>
+                  <Label htmlFor="help-category">{t("feed.category")}</Label>
                   <select
                     id="help-category"
                     value={category}
@@ -427,13 +427,13 @@ export function HelpRequestFormDialog({
                   >
                     {HELP_CATEGORIES.map((value) => (
                       <option key={value} value={value}>
-                        {CATEGORY_LABELS[value]}
+                        {t(`categories.${value}`)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="help-urgency">Urgency</Label>
+                  <Label htmlFor="help-urgency">{t("feed.urgency")}</Label>
                   <select
                     id="help-urgency"
                     value={urgency}
@@ -442,7 +442,7 @@ export function HelpRequestFormDialog({
                   >
                     {URGENCY_LEVELS.map((value) => (
                       <option key={value} value={value}>
-                        {URGENCY_LABELS[value]}
+                        {t(`urgency.${value}`)}
                       </option>
                     ))}
                   </select>

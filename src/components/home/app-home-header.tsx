@@ -2,6 +2,8 @@
 
 import { AppLogo } from "@/components/brand/app-logo";
 import { NotificationsBell } from "@/components/home/notifications-bell";
+import { LanguageToggle } from "@/components/i18n/language-toggle";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,6 +44,7 @@ function navLinkClass(active: boolean) {
 }
 
 export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
+  const t = useT();
   const pathname = usePathname();
   const router = useRouter();
   const displayName =
@@ -62,12 +65,12 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
         >
           <AppLogo size={36} className="size-9" priority />
           <span className="hidden text-[15px] font-semibold tracking-tight text-foreground sm:inline">
-            NeighbourHelp
+            {t("brand.name")}
           </span>
         </Link>
 
         <nav
-          aria-label="Primary"
+          aria-label={t("nav.primary")}
           className="ml-1 flex min-w-0 flex-1 items-center"
         >
           <div className="inline-flex items-center gap-1 rounded-xl bg-muted/70 p-1 ring-1 ring-border/60">
@@ -77,7 +80,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
               aria-current={pathname === "/offers" ? "page" : undefined}
             >
               <HandHelping className="size-4 shrink-0" aria-hidden />
-              <span className="hidden sm:inline">Offers</span>
+              <span className="hidden sm:inline">{t("nav.offers")}</span>
             </Link>
             <Link
               href="/my-posts"
@@ -85,7 +88,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
               aria-current={pathname === "/my-posts" ? "page" : undefined}
             >
               <FileText className="size-4 shrink-0" aria-hidden />
-              <span className="hidden sm:inline">My posts</span>
+              <span className="hidden sm:inline">{t("nav.myPosts")}</span>
             </Link>
             {isStaff ? (
               <Link
@@ -94,7 +97,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
                 aria-current={pathname === "/mod" ? "page" : undefined}
               >
                 <Shield className="size-4 shrink-0" aria-hidden />
-                <span className="hidden sm:inline">Mod</span>
+                <span className="hidden sm:inline">{t("nav.mod")}</span>
               </Link>
             ) : null}
           </div>
@@ -102,6 +105,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {trailing}
+          <LanguageToggle variant="ghost" className="hidden sm:inline-flex" />
           <NotificationsBell />
 
           <DropdownMenu>
@@ -111,7 +115,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
                   type="button"
                   variant="ghost"
                   className="h-10 max-w-[11rem] cursor-pointer gap-2 rounded-full py-1 pr-2.5 pl-1 hover:bg-muted"
-                  aria-label={`Account menu for ${displayName}`}
+                  aria-label={t("nav.accountMenu", { name: displayName })}
                 />
               }
             >
@@ -145,7 +149,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
                   onClick={() => router.push("/profile")}
                 >
                   <UserRound className="size-4" aria-hidden />
-                  Profile
+                  {t("common.profile")}
                 </DropdownMenuItem>
                 {isStaff ? (
                   <DropdownMenuItem
@@ -153,7 +157,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
                     onClick={() => router.push("/mod")}
                   >
                     <Shield className="size-4" aria-hidden />
-                    Review queue
+                    {t("nav.reviewQueue")}
                   </DropdownMenuItem>
                 ) : null}
               </DropdownMenuGroup>
@@ -165,7 +169,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
                   onClick={onLogout}
                 >
                   <LogOut className="size-4" aria-hidden />
-                  Log out
+                  {t("common.logOut")}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
             </DropdownMenuContent>

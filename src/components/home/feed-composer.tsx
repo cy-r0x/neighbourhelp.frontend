@@ -2,6 +2,7 @@
 
 import { EmergencyQuickDialog } from "@/components/home/emergency-quick-dialog";
 import { HelpRequestFormDialog } from "@/components/home/help-request-form-dialog";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { PublicUser } from "@/lib/auth";
@@ -16,6 +17,7 @@ type FeedComposerProps = {
 };
 
 export function FeedComposer({ user, onCreated }: FeedComposerProps) {
+  const t = useT();
   const displayName =
     user.name?.trim() || user.email.split("@")[0] || "neighbour";
   const [open, setOpen] = useState(false);
@@ -40,7 +42,7 @@ export function FeedComposer({ user, onCreated }: FeedComposerProps) {
                 className="size-10 shrink-0 rounded-full bg-muted"
               />
               <span className="flex min-h-11 flex-1 items-center rounded-full bg-muted/60 px-4 text-sm text-muted-foreground transition-colors hover:bg-muted">
-                What&apos;s going on near you, {displayName}?
+                {t("home.composerPrompt", { name: displayName })}
               </span>
             </button>
 
@@ -49,10 +51,10 @@ export function FeedComposer({ user, onCreated }: FeedComposerProps) {
               variant="destructive"
               className="h-11 shrink-0 cursor-pointer gap-1.5 rounded-full px-3.5 sm:px-4"
               onClick={() => setEmergencyOpen(true)}
-              aria-label="Post emergency"
+              aria-label={t("home.postEmergency")}
             >
               <Siren className="size-4" aria-hidden />
-              <span className="hidden sm:inline">Emergency</span>
+              <span className="hidden sm:inline">{t("home.emergency")}</span>
             </Button>
           </div>
         </CardContent>

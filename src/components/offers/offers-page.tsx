@@ -2,6 +2,7 @@
 
 import { AppHomeHeader } from "@/components/home/app-home-header";
 import { FeedbackDialog } from "@/components/home/feedback-dialog";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +19,6 @@ import { formatInboxTime } from "@/lib/inbox";
 import { subscribeHelpDataChanged } from "@/lib/invalidation";
 import {
   OFFER_STATUS_LABELS,
-  STATUS_LABELS,
   type HelpOffer,
   type OfferStatus,
   type RequestStatus,
@@ -42,6 +42,7 @@ function statusBadgeClass(status: OfferStatus) {
 }
 
 export function OffersPage() {
+  const t = useT();
   const router = useRouter();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [items, setItems] = useState<HelpOffer[]>([]);
@@ -209,9 +210,11 @@ export function OffersPage() {
       <AppHomeHeader user={user} />
       <main className="mx-auto w-full max-w-2xl space-y-4 px-3 py-4 sm:px-4 sm:py-6">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Offers</h1>
+          <h1 className="text-xl font-semibold text-foreground">
+            {t("offers.title")}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Neighbours who offered help on your posts
+            {t("profile.offersHint")}
           </p>
         </div>
 
@@ -244,8 +247,7 @@ export function OffersPage() {
               const busy = busyId === offer.id;
               const postBusy = postBusyId === offer.helpRequestId;
               const postStatus = offer.post.status as RequestStatus;
-              const postStatusLabel =
-                STATUS_LABELS[postStatus] ?? offer.post.status;
+              const postStatusLabel = t(`status.${postStatus}`);
               const canResolve =
                 offer.status === "ACCEPTED" && postStatus === "IN_PROGRESS";
               const canCancelPost =

@@ -1,15 +1,13 @@
 "use client";
 
+import { useT } from "@/components/i18n/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  CATEGORY_LABELS,
   DEFAULT_FEED_FILTERS,
   FEED_RADIUS_KM,
   HELP_CATEGORIES,
   REQUEST_STATUSES,
-  STATUS_LABELS,
-  URGENCY_LABELS,
   URGENCY_LEVELS,
   type FeedFilters,
   type FeedRadiusKm,
@@ -41,28 +39,25 @@ function activeFilterCount(filters: FeedFilters) {
   return count;
 }
 
-function filterSummary(filters: FeedFilters) {
-  const parts: string[] = [];
-  if (filters.category) parts.push(CATEGORY_LABELS[filters.category]);
-  if (filters.urgency) parts.push(URGENCY_LABELS[filters.urgency]);
-  if (filters.status === "ALL") parts.push("All statuses");
-  else if (filters.status) parts.push(STATUS_LABELS[filters.status]);
-  if (filters.radiusKm !== DEFAULT_FEED_FILTERS.radiusKm) {
-    parts.push(`${filters.radiusKm} km`);
-  }
-  return parts;
-}
-
 export function FeedFiltersBar({
   filters,
   view,
   onChange,
   onViewChange,
 }: FeedFiltersBarProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const dirtyCount = activeFilterCount(filters);
-  const summary = filterSummary(filters);
+
+  const summary: string[] = [];
+  if (filters.category) summary.push(t(`categories.${filters.category}`));
+  if (filters.urgency) summary.push(t(`urgency.${filters.urgency}`));
+  if (filters.status === "ALL") summary.push(t("feed.allStatuses"));
+  else if (filters.status) summary.push(t(`status.${filters.status}`));
+  if (filters.radiusKm !== DEFAULT_FEED_FILTERS.radiusKm) {
+    summary.push(t("feed.withinKm", { km: filters.radiusKm }));
+  }
 
   return (
     <div className="space-y-2">
@@ -77,7 +72,7 @@ export function FeedFiltersBar({
             aria-pressed={view === "list"}
           >
             <List className="size-3.5" aria-hidden />
-            List
+            {t("feed.list")}
           </Button>
           <Button
             type="button"
@@ -88,7 +83,7 @@ export function FeedFiltersBar({
             aria-pressed={view === "map"}
           >
             <MapPinned className="size-3.5" aria-hidden />
-            Map
+            {t("feed.map")}
           </Button>
         </div>
 
@@ -108,7 +103,7 @@ export function FeedFiltersBar({
               onClick={() => onChange(DEFAULT_FEED_FILTERS)}
             >
               <RotateCcw className="size-3.5" aria-hidden />
-              <span className="hidden sm:inline">Reset</span>
+              <span className="hidden sm:inline">{t("feed.reset")}</span>
             </Button>
           ) : null}
 
@@ -122,7 +117,7 @@ export function FeedFiltersBar({
             onClick={() => setOpen((value) => !value)}
           >
             <SlidersHorizontal className="size-3.5" aria-hidden />
-            Filters
+            {t("feed.filters")}
             {dirtyCount > 0 ? (
               <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5">
                 {dirtyCount}
@@ -138,13 +133,15 @@ export function FeedFiltersBar({
           className="rounded-2xl border border-border bg-card/80 p-3 backdrop-blur-sm sm:p-4"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
-            <p className="text-sm font-medium text-foreground">Refine nearby</p>
+            <p className="text-sm font-medium text-foreground">
+              {t("feed.refineNearby")}
+            </p>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
               className="size-8 cursor-pointer text-muted-foreground"
-              aria-label="Hide filters"
+              aria-label={t("feed.hideFilters")}
               onClick={() => setOpen(false)}
             >
               <X className="size-4" aria-hidden />
@@ -154,7 +151,7 @@ export function FeedFiltersBar({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">
-                Category
+                {t("feed.category")}
               </span>
               <div className="relative">
                 <select
@@ -167,10 +164,10 @@ export function FeedFiltersBar({
                     })
                   }
                 >
-                  <option value="">All categories</option>
+                  <option value="">{t("feed.allCategories")}</option>
                   {HELP_CATEGORIES.map((category) => (
                     <option key={category} value={category}>
-                      {CATEGORY_LABELS[category]}
+                      {t(`categories.${category}`)}
                     </option>
                   ))}
                 </select>
@@ -179,7 +176,7 @@ export function FeedFiltersBar({
 
             <label className="space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">
-                Urgency
+                {t("feed.urgency")}
               </span>
               <select
                 className={selectClassName}
@@ -191,10 +188,10 @@ export function FeedFiltersBar({
                   })
                 }
               >
-                <option value="">All urgencies</option>
+                <option value="">{t("feed.allUrgencies")}</option>
                 {URGENCY_LEVELS.map((urgency) => (
                   <option key={urgency} value={urgency}>
-                    {URGENCY_LABELS[urgency]}
+                    {t(`urgency.${urgency}`)}
                   </option>
                 ))}
               </select>
@@ -202,7 +199,7 @@ export function FeedFiltersBar({
 
             <label className="space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">
-                Status
+                {t("feed.status")}
               </span>
               <select
                 className={selectClassName}
@@ -214,11 +211,11 @@ export function FeedFiltersBar({
                   })
                 }
               >
-                <option value="">Active only</option>
-                <option value="ALL">All statuses</option>
+                <option value="">{t("feed.activeOnly")}</option>
+                <option value="ALL">{t("feed.allStatuses")}</option>
                 {REQUEST_STATUSES.map((status) => (
                   <option key={status} value={status}>
-                    {STATUS_LABELS[status]}
+                    {t(`status.${status}`)}
                   </option>
                 ))}
               </select>
@@ -226,7 +223,7 @@ export function FeedFiltersBar({
 
             <label className="space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">
-                Distance
+                {t("feed.distance")}
               </span>
               <select
                 className={selectClassName}
@@ -240,7 +237,7 @@ export function FeedFiltersBar({
               >
                 {FEED_RADIUS_KM.map((km) => (
                   <option key={km} value={km}>
-                    Within {km} km
+                    {t("feed.withinKm", { km })}
                   </option>
                 ))}
               </select>

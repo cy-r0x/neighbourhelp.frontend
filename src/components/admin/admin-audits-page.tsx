@@ -2,6 +2,7 @@
 
 import { AdminGate, useAdminUser } from "@/components/admin/admin-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ export function AdminAuditsPage() {
 }
 
 function AdminAuditsInner() {
+  const t = useT();
   const user = useAdminUser();
   const [items, setItems] = useState<AdminAuditRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -57,14 +59,14 @@ function AdminAuditsInner() {
   return (
     <AdminShell
       user={user}
-      title="Moderation audits"
-      description="Dismiss and remove decisions from the review queue."
+      title={t("admin.moderationAudits")}
+      description={t("admin.auditsDesc")}
     >
       {loading ? (
         <div className="flex justify-center py-16">
           <LoaderCircle
             className="size-6 animate-spin text-muted-foreground"
-            aria-label="Loading audits"
+            aria-label={t("common.loading")}
           />
         </div>
       ) : error ? (
@@ -82,12 +84,12 @@ function AdminAuditsInner() {
             className="mt-4 h-10 cursor-pointer rounded-xl"
             onClick={() => void load()}
           >
-            Retry
+            {t("common.retry")}
           </Button>
         </div>
       ) : items.length === 0 ? (
         <section className="rounded-2xl bg-card px-6 py-12 text-center shadow-sm ring-1 ring-border/70">
-          <p className="text-sm text-muted-foreground">No audit entries yet.</p>
+          <p className="text-sm text-muted-foreground">{t("admin.noAudits")}</p>
         </section>
       ) : (
         <div className="space-y-3">
@@ -105,7 +107,9 @@ function AdminAuditsInner() {
                       : "rounded-full border-success/30 bg-success/10 text-success"
                   }
                 >
-                  {row.decision === "REMOVE" ? "Removed" : "Dismissed"}
+                  {row.decision === "REMOVE"
+                    ? t("admin.removed")
+                    : t("admin.dismissed")}
                 </Badge>
                 <span className="text-xs text-muted-foreground">
                   {formatRelativeTime(row.createdAt)}

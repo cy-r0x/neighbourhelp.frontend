@@ -1,6 +1,7 @@
 "use client";
 
 import { EmergencyBanner } from "@/components/home/emergency-banner";
+import { useT } from "@/components/i18n/i18n-provider";
 import { TrustBadge } from "@/components/trust-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,9 +30,6 @@ import {
 import { dicebearUrl } from "@/lib/dicebear";
 import { formatRelativeTime } from "@/lib/feed-mock";
 import {
-  CATEGORY_LABELS,
-  STATUS_LABELS,
-  URGENCY_LABELS,
   type HelpCategory,
   type HelpRequestMedia,
   type OfferSummary,
@@ -99,12 +97,10 @@ export function FeedPostCard({
   onPostPatch,
   onRequestFeedback,
 }: FeedPostCardProps) {
-  const categoryLabel =
-    CATEGORY_LABELS[post.category as HelpCategory] ?? post.category;
-  const urgencyLabel =
-    URGENCY_LABELS[post.urgency as Urgency] ?? post.urgency;
-  const statusLabel =
-    STATUS_LABELS[post.status as RequestStatus] ?? post.status;
+  const t = useT();
+  const categoryLabel = t(`categories.${post.category as HelpCategory}`);
+  const urgencyLabel = t(`urgency.${post.urgency as Urgency}`);
+  const statusLabel = t(`status.${post.status as RequestStatus}`);
   const isOwnPost =
     post.authorId === currentUserId || post.author.id === currentUserId;
   const media = post.media;
@@ -250,7 +246,7 @@ export function FeedPostCard({
                             onClick={() => onEdit?.(post)}
                           >
                             <Pencil className="size-4" aria-hidden />
-                            Edit
+                            {t("feed.edit")}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             variant="destructive"
@@ -258,7 +254,7 @@ export function FeedPostCard({
                             onClick={() => onDelete?.(post)}
                           >
                             <Trash2 className="size-4" aria-hidden />
-                            Delete
+                            {t("feed.delete")}
                           </DropdownMenuItem>
                         </>
                       ) : (
@@ -267,7 +263,7 @@ export function FeedPostCard({
                           onClick={() => onReport?.(post)}
                         >
                           <Flag className="size-4" aria-hidden />
-                          Report
+                          {t("feed.report")}
                         </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>
@@ -380,7 +376,7 @@ export function FeedPostCard({
                     href="/offers"
                     className="inline-flex h-9 cursor-pointer items-center rounded-full border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                   >
-                    View offers
+                    {t("feed.viewOffers")}
                   </Link>
                 ) : null}
               </div>
@@ -431,7 +427,7 @@ export function FeedPostCard({
                       ) : (
                         <CheckCircle2 aria-hidden />
                       )}
-                      Mark resolved
+                      {t("feed.markResolved")}
                     </Button>
                   ) : null}
                   {canCancel ? (
@@ -473,7 +469,7 @@ export function FeedPostCard({
                           aria-hidden
                         />
                       ) : null}
-                      Cancel request
+                      {t("feed.cancelRequest")}
                     </Button>
                   ) : null}
                 </div>
@@ -489,7 +485,7 @@ export function FeedPostCard({
                   }
                 >
                   <Star aria-hidden />
-                  Leave feedback
+                  {t("feed.leaveFeedback")}
                 </Button>
               ) : null}
             </div>
@@ -502,7 +498,7 @@ export function FeedPostCard({
                 onClick={() => onMessage?.(post)}
               >
                 <MessageSquare aria-hidden />
-                Send message
+                {t("feed.sendMessage")}
               </Button>
 
               {myOffer?.status === "PENDING" ? (
@@ -609,7 +605,7 @@ export function FeedPostCard({
                   ) : (
                     <HandHelping aria-hidden />
                   )}
-                  Offer help
+                  {t("feed.offerHelp")}
                 </Button>
               )}
             </div>

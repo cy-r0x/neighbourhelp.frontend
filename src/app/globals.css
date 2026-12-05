@@ -84,9 +84,9 @@
   --color-destructive: var(--destructive);
   --color-on-destructive: var(--on-destructive);
   --color-ring: var(--ring);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-inter), var(--font-noto-bengali), sans-serif;
   --font-bengali: var(--font-noto-bengali);
-  --font-heading: var(--font-inter);
+  --font-heading: var(--font-inter), var(--font-noto-bengali), sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -155,6 +155,11 @@ html {
 
 body {
   font-family: var(--font-inter), var(--font-noto-bengali), sans-serif;
+}
+
+html[lang="bn"] body,
+html[data-locale="bn"] body {
+  font-family: var(--font-noto-bengali), var(--font-inter), sans-serif;
 }
 
 @keyframes landing-fade-up {

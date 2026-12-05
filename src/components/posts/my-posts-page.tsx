@@ -4,6 +4,7 @@ import { AppHomeHeader } from "@/components/home/app-home-header";
 import { EmergencyBanner } from "@/components/home/emergency-banner";
 import { FeedbackDialog } from "@/components/home/feedback-dialog";
 import { HelpRequestFormDialog } from "@/components/home/help-request-form-dialog";
+import { useT } from "@/components/i18n/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,10 +23,9 @@ import { getStoredUser, type PublicUser } from "@/lib/auth";
 import { formatRelativeTime } from "@/lib/feed-mock";
 import { subscribeHelpDataChanged } from "@/lib/invalidation";
 import {
-  CATEGORY_LABELS,
-  URGENCY_LABELS,
   type HelpCategory,
   type HelpRequest,
+  type RequestStatus,
   type Urgency,
 } from "@/lib/help-request";
 import {
@@ -54,14 +54,6 @@ function urgencyClass(urgency: Urgency) {
   }
 }
 
-function statusLabel(status: string) {
-  return status
-    .toLowerCase()
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
 function MyPostCard({
   post,
   busy,
@@ -77,10 +69,9 @@ function MyPostCard({
   onLeaveFeedback?: (post: HelpRequest) => void;
   onPostPatch?: (post: HelpRequest) => void;
 }) {
-  const categoryLabel =
-    CATEGORY_LABELS[post.category as HelpCategory] ?? post.category;
-  const urgencyLabel =
-    URGENCY_LABELS[post.urgency as Urgency] ?? post.urgency;
+  const t = useT();
+  const categoryLabel = t(`categories.${post.category as HelpCategory}`);
+  const urgencyLabel = t(`urgency.${post.urgency as Urgency}`);
   const cover = post.media[0] ?? null;
 
   return (
@@ -123,7 +114,7 @@ function MyPostCard({
                 variant="outline"
                 className="rounded-full border-border/80 bg-muted/40 font-medium text-muted-foreground"
               >
-                {statusLabel(post.status)}
+                {t(`status.${post.status as RequestStatus}`)}
               </Badge>
               <Badge
                 variant="outline"
@@ -229,6 +220,7 @@ function MyPostCard({
 }
 
 export function MyPostsPage() {
+  const t = useT();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [items, setItems] = useState<HelpRequest[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -360,7 +352,7 @@ export function MyPostsPage() {
                 Your activity
               </p>
               <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                My posts
+                {t("myPosts.title")}
               </h1>
               <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
                 Review, edit, or remove the help requests you have shared with

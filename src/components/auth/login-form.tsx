@@ -1,6 +1,7 @@
 "use client";
 
 import { SocialAuthButtons } from "@/components/auth/social-auth-buttons";
+import { useT } from "@/components/i18n/i18n-provider";
 import { ApiError, loginUser } from "@/lib/api";
 import { saveAuthSession } from "@/lib/auth";
 import { postLoginPath } from "@/lib/roles";
@@ -12,6 +13,7 @@ const inputClassName =
   "min-h-11 w-full rounded-lg border border-border bg-card px-3 text-foreground outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/30";
 
 export function LoginForm() {
+  const t = useT();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,7 +56,9 @@ export function LoginForm() {
       ) : null}
 
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-foreground">Email</span>
+        <span className="text-sm font-medium text-foreground">
+          {t("auth.email")}
+        </span>
         <input
           type="email"
           required
@@ -67,7 +71,9 @@ export function LoginForm() {
       </label>
 
       <label className="block space-y-2">
-        <span className="text-sm font-medium text-foreground">Password</span>
+        <span className="text-sm font-medium text-foreground">
+          {t("auth.password")}
+        </span>
         <div className="relative">
           <input
             type={showPassword ? "text" : "password"}
@@ -76,13 +82,15 @@ export function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={`${inputClassName} pr-11`}
-            placeholder="Your password"
+            placeholder="••••••••"
           />
           <button
             type="button"
             onClick={() => setShowPassword((value) => !value)}
             className="absolute top-1/2 right-2 inline-flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={
+              showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+            }
           >
             {showPassword ? (
               <EyeOff className="size-4" aria-hidden />
@@ -101,7 +109,7 @@ export function LoginForm() {
         {submitting ? (
           <LoaderCircle className="size-4 animate-spin" aria-hidden />
         ) : null}
-        {submitting ? "Signing in..." : "Sign In"}
+        {submitting ? t("auth.signingIn") : t("auth.signIn")}
       </button>
 
       <SocialAuthButtons />

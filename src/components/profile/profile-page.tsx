@@ -2,6 +2,7 @@
 
 import type { MapLocation } from "@/components/auth/location-map-picker";
 import { AppHomeHeader } from "@/components/home/app-home-header";
+import { useT } from "@/components/i18n/i18n-provider";
 import { TrustBadge } from "@/components/trust-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,6 +50,7 @@ function persistUser(nextUser: PublicUser) {
 }
 
 export function ProfilePage() {
+  const t = useT();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
@@ -240,7 +242,7 @@ export function ProfilePage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-xl font-semibold">
-              Update profile
+              {t("profile.title")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -361,7 +363,7 @@ export function ProfilePage() {
 
               <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
                 <p className="text-sm font-medium text-foreground">
-                  Notifications
+                  {t("profile.notifications")}
                 </p>
                 <label className="flex cursor-pointer items-start gap-3 text-sm">
                   <input
@@ -372,10 +374,10 @@ export function ProfilePage() {
                   />
                   <span>
                     <span className="font-medium text-foreground">
-                      Nearby help requests
+                      {t("profile.nearbyPosts")}
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Alert when someone posts within 5 km
+                      {t("profile.nearbyPostsHint")}
                     </span>
                   </span>
                 </label>
@@ -388,10 +390,10 @@ export function ProfilePage() {
                   />
                   <span>
                     <span className="font-medium text-foreground">
-                      Offers
+                      {t("profile.offers")}
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      When someone offers help or your offer is accepted
+                      {t("profile.offersHint")}
                     </span>
                   </span>
                 </label>
@@ -404,10 +406,10 @@ export function ProfilePage() {
                   />
                   <span>
                     <span className="font-medium text-foreground">
-                      Messages
+                      {t("profile.messages")}
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Reserved for message alerts (coming soon)
+                      {t("profile.messagesHint")}
                     </span>
                   </span>
                 </label>

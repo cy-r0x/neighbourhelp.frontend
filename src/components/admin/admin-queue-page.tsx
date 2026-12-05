@@ -2,6 +2,7 @@
 
 import { AdminGate, useAdminUser } from "@/components/admin/admin-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { useT } from "@/components/i18n/i18n-provider";
 import { ModerationQueuePanel } from "@/components/moderation/moderation-queue-panel";
 
 export function AdminQueuePage() {
@@ -13,12 +14,13 @@ export function AdminQueuePage() {
 }
 
 function AdminQueueInner() {
+  const t = useT();
   const user = useAdminUser();
   return (
     <AdminShell
       user={user}
-      title="Review queue"
-      description="Posts flagged by neighbours. Dismiss to restore, or remove to cancel the request."
+      title={t("admin.queue")}
+      description={t("admin.queueDesc")}
     >
       <ModerationQueuePanel />
     </AdminShell>

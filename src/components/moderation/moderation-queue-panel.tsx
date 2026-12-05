@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,9 +14,6 @@ import {
 } from "@/lib/api";
 import { formatRelativeTime } from "@/lib/feed-mock";
 import {
-  CATEGORY_LABELS,
-  STATUS_LABELS,
-  URGENCY_LABELS,
   type HelpCategory,
   type RequestStatus,
   type Urgency,
@@ -29,6 +27,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 
 export function ModerationQueuePanel() {
+  const t = useT();
   const [items, setItems] = useState<ModerationQueueItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,7 +124,7 @@ export function ModerationQueuePanel() {
             className="mt-4 h-10 cursor-pointer rounded-xl"
             onClick={() => void load()}
           >
-            Retry
+            {t("common.retry")}
           </Button>
         </div>
       ) : items.length === 0 ? (
@@ -135,21 +134,20 @@ export function ModerationQueuePanel() {
             aria-hidden
           />
           <h2 className="mt-4 text-lg font-semibold text-foreground">
-            Queue is clear
+            {t("mod.queueClear")}
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-            No pending reports right now.
+            {t("mod.noPending")}
           </p>
         </section>
       ) : (
         <>
           {items.map((item) => {
-            const categoryLabel =
-              CATEGORY_LABELS[item.category as HelpCategory] ?? item.category;
-            const urgencyLabel =
-              URGENCY_LABELS[item.urgency as Urgency] ?? item.urgency;
-            const statusLabel =
-              STATUS_LABELS[item.status as RequestStatus] ?? item.status;
+            const categoryLabel = t(
+              `categories.${item.category as HelpCategory}`,
+            );
+            const urgencyLabel = t(`urgency.${item.urgency as Urgency}`);
+            const statusLabel = t(`status.${item.status as RequestStatus}`);
             const busy = busyId === item.id;
 
             return (
@@ -163,8 +161,10 @@ export function ModerationQueuePanel() {
                       variant="outline"
                       className="rounded-full border-urgent/30 bg-urgent/10 text-urgent"
                     >
-                      {item.pendingReportCount} report
-                      {item.pendingReportCount === 1 ? "" : "s"}
+                      {item.pendingReportCount}{" "}
+                      {item.pendingReportCount === 1
+                        ? t("mod.report")
+                        : t("mod.reports")}
                     </Badge>
                     <Badge
                       variant="outline"
@@ -234,7 +234,7 @@ export function ModerationQueuePanel() {
                     ) : (
                       <CheckCircle2 className="size-4" aria-hidden />
                     )}
-                    Dismiss reports
+                    {t("mod.dismiss")}
                   </Button>
                   <Button
                     type="button"
@@ -251,7 +251,7 @@ export function ModerationQueuePanel() {
                     ) : (
                       <Trash2 className="size-4" aria-hidden />
                     )}
-                    Remove post
+                    {t("mod.remove")}
                   </Button>
                 </div>
               </article>
@@ -270,7 +270,7 @@ export function ModerationQueuePanel() {
                 {loadingMore ? (
                   <LoaderCircle className="size-4 animate-spin" aria-hidden />
                 ) : null}
-                {loadingMore ? "Loading…" : "Load more"}
+                {loadingMore ? t("common.loading") : t("common.loadMore")}
               </Button>
             </div>
           ) : null}

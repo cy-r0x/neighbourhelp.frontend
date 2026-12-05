@@ -1,10 +1,9 @@
 "use client";
 
+import { useT } from "@/components/i18n/i18n-provider";
 import L from "leaflet";
 import type { NearbyFeedPost } from "@/lib/api";
 import {
-  CATEGORY_LABELS,
-  URGENCY_LABELS,
   type HelpCategory,
   type Urgency,
 } from "@/lib/help-request";
@@ -81,6 +80,7 @@ function FitBounds({
 }
 
 export function FeedMap({ posts, viewerLocation, onMessage }: FeedMapProps) {
+  const t = useT();
   const center = useMemo<[number, number]>(() => {
     if (viewerLocation) {
       return [viewerLocation.latitude, viewerLocation.longitude];
@@ -113,7 +113,7 @@ export function FeedMap({ posts, viewerLocation, onMessage }: FeedMapProps) {
               position={[viewerLocation.latitude, viewerLocation.longitude]}
               icon={youIcon}
             >
-              <Popup>You are here</Popup>
+              <Popup>{t("common.you")}</Popup>
             </Marker>
           ) : null}
 
@@ -130,10 +130,8 @@ export function FeedMap({ posts, viewerLocation, onMessage }: FeedMapProps) {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {post.author.name} · {post.distanceKm} km ·{" "}
-                    {CATEGORY_LABELS[post.category as HelpCategory] ??
-                      post.category}{" "}
-                    ·{" "}
-                    {URGENCY_LABELS[post.urgency as Urgency] ?? post.urgency}
+                    {t(`categories.${post.category as HelpCategory}`)} ·{" "}
+                    {t(`urgency.${post.urgency as Urgency}`)}
                   </p>
                   <p className="line-clamp-3 text-xs text-foreground/90">
                     {post.description}
@@ -144,7 +142,7 @@ export function FeedMap({ posts, viewerLocation, onMessage }: FeedMapProps) {
                       className="mt-1 cursor-pointer text-xs font-semibold text-primary"
                       onClick={() => onMessage(post)}
                     >
-                      Send message
+                      {t("feed.sendMessage")}
                     </button>
                   ) : null}
                 </div>
