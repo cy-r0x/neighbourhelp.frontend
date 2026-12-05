@@ -1,5 +1,6 @@
 "use client";
 
+import { TrustBadge } from "@/components/trust-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -184,9 +185,16 @@ export function FeedPostCard({
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">
-                    {post.author.name}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {post.author.name}
+                    </p>
+                    <TrustBadge
+                      ratingAvg={post.author.ratingAvg}
+                      ratingCount={post.author.ratingCount}
+                      isVerified={post.author.isVerified}
+                    />
+                  </div>
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {formatRelativeTime(post.createdAt)} · {post.distanceKm} km
                     · {categoryLabel}

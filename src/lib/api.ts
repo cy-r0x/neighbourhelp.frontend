@@ -138,6 +138,9 @@ export type NearbyFeedPost = HelpRequest & {
   author: {
     id: string;
     name: string;
+    isVerified?: boolean;
+    ratingAvg?: number | null;
+    ratingCount?: number;
   };
   cursor: string;
 };
@@ -712,14 +715,50 @@ export async function denyOffer(
   return offer;
 }
 
+export async function fetchCurrentUser(): Promise<PublicUser> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/users/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<PublicUser>;
+}
+
 export async function updateCurrentUser(payload: {
   name: string;
   phone?: string | null;
+  email?: string;
+  currentPassword?: string;
+  newPassword?: string;
+  latitude?: number;
+  longitude?: number;
+  label?: string | null;
 }): Promise<PublicUser> {
   const token = readAccessTokenSafe();
   if (!token) {
     throw new ApiError(401, "You must be signed in.");
   }
+
+  const body: Record<string, unknown> = {
+    name: payload.name,
+    phone: payload.phone ?? "",
+  };
+  if (payload.email !== undefined) body.email = payload.email;
+  if (payload.currentPassword !== undefined) {
+    body.currentPassword = payload.currentPassword;
+  }
+  if (payload.newPassword !== undefined) body.newPassword = payload.newPassword;
+  if (payload.latitude !== undefined) body.latitude = payload.latitude;
+  if (payload.longitude !== undefined) body.longitude = payload.longitude;
+  if (payload.label !== undefined) body.label = payload.label;
 
   const response = await fetch(`${API_URL}/users/me`, {
     method: "PATCH",
@@ -727,10 +766,7 @@ export async function updateCurrentUser(payload: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      name: payload.name,
-      phone: payload.phone ?? "",
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {

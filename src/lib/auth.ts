@@ -6,6 +6,14 @@ export type PublicUser = {
   role: string;
   isVerified: boolean;
   locationId: string;
+  ratingAvg?: number | null;
+  ratingCount?: number;
+  location?: {
+    id: string;
+    latitude: number;
+    longitude: number;
+    label: string | null;
+  };
   createdAt: string;
   updatedAt: string;
 };

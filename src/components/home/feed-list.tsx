@@ -54,6 +54,9 @@ function toFeedPost(
     author: previous?.author ?? {
       id: post.authorId,
       name: "You",
+      isVerified: false,
+      ratingAvg: null,
+      ratingCount: 0,
     },
     cursor: previous?.cursor ?? post.id,
   };
