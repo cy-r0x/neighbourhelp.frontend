@@ -62,6 +62,9 @@ export function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [notifyNearbyPosts, setNotifyNearbyPosts] = useState(true);
+  const [notifyOffers, setNotifyOffers] = useState(true);
+  const [notifyMessages, setNotifyMessages] = useState(true);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
@@ -77,6 +80,9 @@ export function ProfilePage() {
     setPhone(stored.phone ?? "");
     setName(stored.name ?? "");
     setEmail(stored.email);
+    setNotifyNearbyPosts(stored.notifyNearbyPosts ?? true);
+    setNotifyOffers(stored.notifyOffers ?? true);
+    setNotifyMessages(stored.notifyMessages ?? true);
 
     let cancelled = false;
     (async () => {
@@ -88,6 +94,9 @@ export function ProfilePage() {
         setPhone(fresh.phone ?? "");
         setName(fresh.name);
         setEmail(fresh.email);
+        setNotifyNearbyPosts(fresh.notifyNearbyPosts ?? true);
+        setNotifyOffers(fresh.notifyOffers ?? true);
+        setNotifyMessages(fresh.notifyMessages ?? true);
         if (fresh.location) {
           setLocation({
             latitude: fresh.location.latitude,
@@ -177,6 +186,9 @@ export function ProfilePage() {
         latitude: location.latitude,
         longitude: location.longitude,
         label: locationLabel,
+        notifyNearbyPosts,
+        notifyOffers,
+        notifyMessages,
         ...(emailChanged || passwordChanged
           ? { currentPassword }
           : {}),
@@ -187,6 +199,9 @@ export function ProfilePage() {
       setName(nextUser.name);
       setEmail(nextUser.email);
       setPhone(nextUser.phone ?? "");
+      setNotifyNearbyPosts(nextUser.notifyNearbyPosts ?? true);
+      setNotifyOffers(nextUser.notifyOffers ?? true);
+      setNotifyMessages(nextUser.notifyMessages ?? true);
       if (nextUser.location) {
         setLocation({
           latitude: nextUser.location.latitude,
@@ -342,6 +357,60 @@ export function ProfilePage() {
                       : `Set · ${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`
                     : "No location selected yet"}
                 </p>
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
+                <p className="text-sm font-medium text-foreground">
+                  Notifications
+                </p>
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 cursor-pointer accent-primary"
+                    checked={notifyNearbyPosts}
+                    onChange={(e) => setNotifyNearbyPosts(e.target.checked)}
+                  />
+                  <span>
+                    <span className="font-medium text-foreground">
+                      Nearby help requests
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      Alert when someone posts within 5 km
+                    </span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 cursor-pointer accent-primary"
+                    checked={notifyOffers}
+                    onChange={(e) => setNotifyOffers(e.target.checked)}
+                  />
+                  <span>
+                    <span className="font-medium text-foreground">
+                      Offers
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      When someone offers help or your offer is accepted
+                    </span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 cursor-pointer accent-primary"
+                    checked={notifyMessages}
+                    onChange={(e) => setNotifyMessages(e.target.checked)}
+                  />
+                  <span>
+                    <span className="font-medium text-foreground">
+                      Messages
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      Reserved for message alerts (coming soon)
+                    </span>
+                  </span>
+                </label>
               </div>
 
               <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">

@@ -1,4 +1,5 @@
 export const HELP_DATA_CHANGED_EVENT = "nh:help-data-changed";
+export const NOTIFICATIONS_CHANGED_EVENT = "nh:notifications-changed";
 
 export type HelpDataChangeReason =
   | "create"
@@ -24,6 +25,14 @@ export function notifyHelpDataChanged(detail: HelpDataChangeDetail) {
       detail,
     }),
   );
+  if (
+    detail.reason === "create" ||
+    detail.reason === "offer" ||
+    detail.reason === "accept" ||
+    detail.reason === "feedback"
+  ) {
+    notifyNotificationsChanged();
+  }
 }
 
 export function subscribeHelpDataChanged(
@@ -37,4 +46,16 @@ export function subscribeHelpDataChanged(
 
   window.addEventListener(HELP_DATA_CHANGED_EVENT, listener);
   return () => window.removeEventListener(HELP_DATA_CHANGED_EVENT, listener);
+}
+
+export function notifyNotificationsChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
+}
+
+export function subscribeNotificationsChanged(handler: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, handler);
+  return () =>
+    window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, handler);
 }

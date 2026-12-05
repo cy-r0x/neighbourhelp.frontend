@@ -732,6 +732,110 @@ export async function fetchCurrentUser(): Promise<PublicUser> {
   return response.json() as Promise<PublicUser>;
 }
 
+export type AppNotificationType =
+  | "NEARBY_HELP_REQUEST"
+  | "OFFER_RECEIVED"
+  | "OFFER_ACCEPTED"
+  | "FEEDBACK_RECEIVED";
+
+export type AppNotification = {
+  id: string;
+  type: AppNotificationType;
+  title: string;
+  body: string;
+  helpRequestId: string | null;
+  actorId: string | null;
+  actorName: string | null;
+  readAt: string | null;
+  createdAt: string;
+  cursor: string;
+};
+
+export type AppNotificationPage = {
+  items: AppNotification[];
+  nextCursor: string | null;
+};
+
+export async function fetchNotifications(options?: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<AppNotificationPage> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const params = new URLSearchParams();
+  if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString();
+
+  const response = await fetch(
+    `${API_URL}/notifications${query ? `?${query}` : ""}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<AppNotificationPage>;
+}
+
+export async function fetchUnreadNotificationCount(): Promise<number> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/notifications/unread-count`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  const body = (await response.json()) as { count: number };
+  return body.count;
+}
+
+export async function markNotificationRead(
+  id: string,
+): Promise<AppNotification> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/notifications/${id}/read`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<AppNotification>;
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(`${API_URL}/notifications/read-all`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+}
+
 export async function updateCurrentUser(payload: {
   name: string;
   phone?: string | null;
@@ -741,6 +845,9 @@ export async function updateCurrentUser(payload: {
   latitude?: number;
   longitude?: number;
   label?: string | null;
+  notifyNearbyPosts?: boolean;
+  notifyOffers?: boolean;
+  notifyMessages?: boolean;
 }): Promise<PublicUser> {
   const token = readAccessTokenSafe();
   if (!token) {
@@ -759,6 +866,15 @@ export async function updateCurrentUser(payload: {
   if (payload.latitude !== undefined) body.latitude = payload.latitude;
   if (payload.longitude !== undefined) body.longitude = payload.longitude;
   if (payload.label !== undefined) body.label = payload.label;
+  if (payload.notifyNearbyPosts !== undefined) {
+    body.notifyNearbyPosts = payload.notifyNearbyPosts;
+  }
+  if (payload.notifyOffers !== undefined) {
+    body.notifyOffers = payload.notifyOffers;
+  }
+  if (payload.notifyMessages !== undefined) {
+    body.notifyMessages = payload.notifyMessages;
+  }
 
   const response = await fetch(`${API_URL}/users/me`, {
     method: "PATCH",

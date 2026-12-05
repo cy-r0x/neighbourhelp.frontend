@@ -1,6 +1,7 @@
 "use client";
 
 import { AppLogo } from "@/components/brand/app-logo";
+import { NotificationsBell } from "@/components/home/notifications-bell";
 import { Button } from "@/components/ui/button";
 import { clearAuthSession, type PublicUser } from "@/lib/auth";
 import { dicebearUrl } from "@/lib/dicebear";
@@ -38,6 +39,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {trailing}
+          <NotificationsBell />
           <Link
             href="/offers"
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
