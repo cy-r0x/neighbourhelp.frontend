@@ -36,6 +36,7 @@ type Step = "details" | "otp";
 export function RegisterForm() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("details");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -83,6 +84,11 @@ export function RegisterForm() {
     event.preventDefault();
     setError(null);
 
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
+
     if (!email.trim() && !phone.trim()) {
       setError("Enter an email or phone number for OTP verification.");
       return;
@@ -118,6 +124,7 @@ export function RegisterForm() {
     setSubmitting(true);
     try {
       const result = await registerUser({
+        name: name.trim(),
         email: email.trim(),
         password,
         phone: phone.trim() || undefined,
@@ -164,6 +171,20 @@ export function RegisterForm() {
                 <p>{error}</p>
               </div>
             ) : null}
+
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium text-foreground">Name</span>
+              <input
+                type="text"
+                required
+                maxLength={80}
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={inputClassName}
+                placeholder="Your name"
+              />
+            </label>
 
             <label className="block space-y-1.5">
               <span className="text-sm font-medium text-foreground">Email</span>

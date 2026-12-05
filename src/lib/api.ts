@@ -1,4 +1,5 @@
-import type { AuthResponse } from "@/lib/auth";
+import { getAccessToken, type AuthResponse } from "@/lib/auth";
+import type { HelpCategory, HelpRequest, Urgency } from "@/lib/help-request";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -33,6 +34,7 @@ async function parseError(response: Response): Promise<ApiError> {
 }
 
 export async function registerUser(payload: {
+  name: string;
   email: string;
   password: string;
   phone?: string;
@@ -68,4 +70,52 @@ export async function loginUser(payload: {
   }
 
   return response.json() as Promise<AuthResponse>;
+}
+
+export async function createHelpRequest(payload: {
+  title: string;
+  description: string;
+  category: HelpCategory;
+  urgency: Urgency;
+  latitude: number;
+  longitude: number;
+  label?: string;
+  media?: File[];
+}): Promise<HelpRequest> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in to post.");
+  }
+
+  const form = new FormData();
+  form.set("title", payload.title);
+  form.set("description", payload.description);
+  form.set("category", payload.category);
+  form.set("urgency", payload.urgency);
+  form.set("latitude", String(payload.latitude));
+  form.set("longitude", String(payload.longitude));
+  if (payload.label?.trim()) {
+    form.set("label", payload.label.trim());
+  }
+  for (const file of payload.media ?? []) {
+    form.append("media", file);
+  }
+
+  const response = await fetch(`${API_URL}/help-requests`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: form,
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  return response.json() as Promise<HelpRequest>;
+}
+
+function readAccessTokenSafe(): string | null {
+  return getAccessToken();
 }

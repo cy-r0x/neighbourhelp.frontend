@@ -20,7 +20,7 @@ import { FormEvent, useEffect, useState } from "react";
 export function ProfilePage() {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [phone, setPhone] = useState("");
-  const [displayName, setDisplayName] = useState("");
+  const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,16 +33,17 @@ export function ProfilePage() {
     }
     setUser(stored);
     setPhone(stored.phone ?? "");
-    setDisplayName(
-      localStorage.getItem("nh_display_name") ??
-        stored.email.split("@")[0] ??
-        "",
-    );
+    setName(stored.name ?? "");
   }, []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
+
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -51,6 +52,7 @@ export function ProfilePage() {
     try {
       const nextUser: PublicUser = {
         ...user,
+        name: name.trim(),
         phone: phone.trim() || null,
       };
       const accessToken = localStorage.getItem("nh_access_token") ?? "";
@@ -61,7 +63,6 @@ export function ProfilePage() {
         user: nextUser,
       };
       saveAuthSession(session);
-      localStorage.setItem("nh_display_name", displayName.trim());
       setUser(nextUser);
       setMessage("Profile updated on this device. Server sync comes later.");
     } catch {
@@ -101,10 +102,8 @@ export function ProfilePage() {
                 className="size-[72px] rounded-full bg-muted"
               />
               <div>
-                <p className="font-semibold text-foreground">{user.email}</p>
-                <p className="text-sm text-muted-foreground">
-                  Avatar from DiceBear (seeded by your account)
-                </p>
+                <p className="font-semibold text-foreground">{user.name}</p>
+                <p className="text-sm text-muted-foreground">{user.email}</p>
               </div>
             </div>
 
@@ -126,11 +125,13 @@ export function ProfilePage() {
               ) : null}
 
               <div className="space-y-2">
-                <Label htmlFor="displayName">Display name</Label>
+                <Label htmlFor="name">Name</Label>
                 <Input
-                  id="displayName"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  maxLength={80}
                   placeholder="How neighbours see you"
                 />
               </div>
