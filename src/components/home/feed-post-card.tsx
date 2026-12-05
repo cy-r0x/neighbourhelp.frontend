@@ -19,7 +19,6 @@ import {
 import {
   ApiError,
   createOffer,
-  markOnMyWay,
   withdrawOffer,
   type NearbyFeedPost,
 } from "@/lib/api";
@@ -44,7 +43,6 @@ import {
   LoaderCircle,
   MessageSquare,
   MoreHorizontal,
-  Navigation,
   Pencil,
   Trash2,
   X,
@@ -305,9 +303,7 @@ export function FeedPostCard({
             <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
               <p className="text-xs text-muted-foreground">
                 {acceptedOffer
-                  ? status === "IN_PROGRESS"
-                    ? `${acceptedOffer.helperName ?? "Helper"} is on the way`
-                    : `Accepted: ${acceptedOffer.helperName ?? "helper"}`
+                  ? `${acceptedOffer.helperName ?? "Helper"} is helping`
                   : offerCount > 0
                     ? `${offerCount} pending offer${offerCount === 1 ? "" : "s"}`
                     : "No pending offers yet"}
@@ -331,43 +327,7 @@ export function FeedPostCard({
                 Send message
               </Button>
 
-              {myOffer?.status === "ACCEPTED" && status !== "IN_PROGRESS" ? (
-                <Button
-                  type="button"
-                  className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
-                  disabled={offerBusy}
-                  onClick={async () => {
-                    if (!myOffer) return;
-                    setOfferBusy(true);
-                    setOfferError(null);
-                    try {
-                      const result = await markOnMyWay(post.id, myOffer.id);
-                      const next = {
-                        ...post,
-                        status: result.status,
-                        myOffer,
-                      };
-                      setStatus(result.status);
-                      onPostPatch?.(next);
-                    } catch (err) {
-                      setOfferError(
-                        err instanceof ApiError
-                          ? err.message
-                          : "Could not update status.",
-                      );
-                    } finally {
-                      setOfferBusy(false);
-                    }
-                  }}
-                >
-                  {offerBusy ? (
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                  ) : (
-                    <Navigation aria-hidden />
-                  )}
-                  On my way
-                </Button>
-              ) : myOffer?.status === "PENDING" ? (
+              {myOffer?.status === "PENDING" ? (
                 <Button
                   type="button"
                   variant="secondary"
@@ -410,17 +370,19 @@ export function FeedPostCard({
                   )}
                   Withdraw offer
                 </Button>
-              ) : status === "IN_PROGRESS" &&
-                myOffer?.status === "ACCEPTED" ? (
+              ) : myOffer?.status === "ACCEPTED" ||
+                status === "IN_PROGRESS" ? (
                 <Button
                   type="button"
                   variant="secondary"
                   className="h-11 min-h-11 flex-1 cursor-default gap-2"
                   disabled
                 >
-                  In progress
+                  {myOffer?.status === "ACCEPTED"
+                    ? "You're helping"
+                    : statusLabel}
                 </Button>
-              ) : ["IN_PROGRESS", "RESOLVED", "CANCELLED"].includes(status) ? (
+              ) : ["RESOLVED", "CANCELLED"].includes(status) ? (
                 <Button
                   type="button"
                   variant="secondary"

@@ -623,30 +623,6 @@ export async function denyOffer(
   return response.json() as Promise<HelpOffer>;
 }
 
-export async function markOnMyWay(
-  helpRequestId: string,
-  offerId: string,
-): Promise<{ ok: true; status: string }> {
-  const token = readAccessTokenSafe();
-  if (!token) {
-    throw new ApiError(401, "You must be signed in.");
-  }
-
-  const response = await fetch(
-    `${API_URL}/help-requests/${helpRequestId}/offers/${offerId}/on-my-way`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    },
-  );
-
-  if (!response.ok) {
-    throw await parseError(response);
-  }
-
-  return response.json() as Promise<{ ok: true; status: string }>;
-}
-
 export async function updateCurrentUser(payload: {
   name: string;
   phone?: string | null;

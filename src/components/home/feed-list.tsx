@@ -174,10 +174,7 @@ export function FeedList({
               helperId: "",
               helperName: offerPatch.helperName,
             },
-            status:
-              post.status === "OPEN" || post.status === "HELP_OFFERED"
-                ? "HELP_OFFERED"
-                : post.status,
+            status: "IN_PROGRESS",
           };
         }
         return {
