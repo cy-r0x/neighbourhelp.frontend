@@ -18,6 +18,7 @@ import {
 } from "@/lib/api";
 import { getStoredUser, type PublicUser } from "@/lib/auth";
 import { formatRelativeTime } from "@/lib/feed-mock";
+import { subscribeHelpDataChanged } from "@/lib/invalidation";
 import {
   CATEGORY_LABELS,
   URGENCY_LABELS,
@@ -226,6 +227,22 @@ export function MyPostsPage() {
     setNextCursor(page.nextCursor);
   }, []);
 
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setNextCursor(null);
+    try {
+      setItems([]);
+      await loadPage(null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not load your posts.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [loadPage]);
+
   useEffect(() => {
     const stored = getStoredUser();
     if (!stored) {
@@ -233,28 +250,14 @@ export function MyPostsPage() {
       return;
     }
     setUser(stored);
+    void reload();
+  }, [reload]);
 
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        await loadPage(null);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof ApiError ? err.message : "Could not load your posts.",
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [loadPage]);
+  useEffect(() => {
+    return subscribeHelpDataChanged(() => {
+      void reload();
+    });
+  }, [reload]);
 
   useEffect(() => {
     const node = sentinelRef.current;

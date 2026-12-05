@@ -9,6 +9,7 @@ import type {
   HelpRequest,
   Urgency,
 } from "@/lib/help-request";
+import { notifyHelpDataChanged } from "@/lib/invalidation";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
@@ -122,7 +123,9 @@ export async function createHelpRequest(payload: {
     throw await parseError(response);
   }
 
-  return response.json() as Promise<HelpRequest>;
+  const created = (await response.json()) as HelpRequest;
+  notifyHelpDataChanged({ reason: "create", helpRequestId: created.id });
+  return created;
 }
 
 export type HelpRequestPage = {
@@ -277,7 +280,9 @@ export async function updateHelpRequest(
     throw await parseError(response);
   }
 
-  return response.json() as Promise<HelpRequest>;
+  const updated = (await response.json()) as HelpRequest;
+  notifyHelpDataChanged({ reason: "update", helpRequestId: id });
+  return updated;
 }
 
 export async function deleteHelpRequest(id: string): Promise<void> {
@@ -296,6 +301,8 @@ export async function deleteHelpRequest(id: string): Promise<void> {
   if (!response.ok) {
     throw await parseError(response);
   }
+
+  notifyHelpDataChanged({ reason: "delete", helpRequestId: id });
 }
 
 export async function resolveHelpRequest(id: string): Promise<HelpRequest> {
@@ -315,7 +322,9 @@ export async function resolveHelpRequest(id: string): Promise<HelpRequest> {
     throw await parseError(response);
   }
 
-  return response.json() as Promise<HelpRequest>;
+  const updated = (await response.json()) as HelpRequest;
+  notifyHelpDataChanged({ reason: "resolve", helpRequestId: id });
+  return updated;
 }
 
 export async function cancelHelpRequest(id: string): Promise<HelpRequest> {
@@ -335,7 +344,9 @@ export async function cancelHelpRequest(id: string): Promise<HelpRequest> {
     throw await parseError(response);
   }
 
-  return response.json() as Promise<HelpRequest>;
+  const updated = (await response.json()) as HelpRequest;
+  notifyHelpDataChanged({ reason: "cancel", helpRequestId: id });
+  return updated;
 }
 
 export const REPORT_REASONS = [
@@ -543,7 +554,9 @@ export async function createOffer(helpRequestId: string): Promise<HelpOffer> {
     throw await parseError(response);
   }
 
-  return response.json() as Promise<HelpOffer>;
+  const offer = (await response.json()) as HelpOffer;
+  notifyHelpDataChanged({ reason: "offer", helpRequestId });
+  return offer;
 }
 
 export async function withdrawOffer(helpRequestId: string): Promise<void> {
@@ -563,6 +576,8 @@ export async function withdrawOffer(helpRequestId: string): Promise<void> {
   if (!response.ok) {
     throw await parseError(response);
   }
+
+  notifyHelpDataChanged({ reason: "withdraw", helpRequestId });
 }
 
 export async function listReceivedOffers(options?: {
@@ -636,7 +651,9 @@ export async function acceptOffer(
     throw await parseError(response);
   }
 
-  return response.json() as Promise<HelpOffer>;
+  const offer = (await response.json()) as HelpOffer;
+  notifyHelpDataChanged({ reason: "accept", helpRequestId });
+  return offer;
 }
 
 export async function denyOffer(
@@ -660,7 +677,9 @@ export async function denyOffer(
     throw await parseError(response);
   }
 
-  return response.json() as Promise<HelpOffer>;
+  const offer = (await response.json()) as HelpOffer;
+  notifyHelpDataChanged({ reason: "deny", helpRequestId });
+  return offer;
 }
 
 export async function updateCurrentUser(payload: {

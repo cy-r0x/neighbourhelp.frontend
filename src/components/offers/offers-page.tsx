@@ -14,6 +14,7 @@ import {
 import { getStoredUser, type PublicUser } from "@/lib/auth";
 import { dicebearUrl } from "@/lib/dicebear";
 import { formatInboxTime } from "@/lib/inbox";
+import { subscribeHelpDataChanged } from "@/lib/invalidation";
 import {
   OFFER_STATUS_LABELS,
   STATUS_LABELS,
@@ -90,12 +91,30 @@ export function OffersPage() {
     }
   }, []);
 
-  useEffect(() => {
-    if (!user) return;
+  const reload = useCallback(() => {
     cursorRef.current = null;
     hasMoreRef.current = true;
     void loadMore(true);
-  }, [user, loadMore]);
+  }, [loadMore]);
+
+  useEffect(() => {
+    if (!user) return;
+    reload();
+  }, [user, reload]);
+
+  useEffect(() => {
+    return subscribeHelpDataChanged(() => {
+      reload();
+    });
+  }, [reload]);
+
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === "visible") reload();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reload]);
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -114,19 +133,7 @@ export function OffersPage() {
     setBusyId(offer.id);
     setError(null);
     try {
-      const updated = await acceptOffer(offer.helpRequestId, offer.id);
-      setItems((prev) =>
-        prev.map((item) => {
-          if (item.id === updated.id) return updated;
-          if (
-            item.helpRequestId === offer.helpRequestId &&
-            item.status === "PENDING"
-          ) {
-            return { ...item, status: "DENIED" as const };
-          }
-          return item;
-        }),
-      );
+      await acceptOffer(offer.helpRequestId, offer.id);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Could not accept offer.",
@@ -140,10 +147,7 @@ export function OffersPage() {
     setBusyId(offer.id);
     setError(null);
     try {
-      const updated = await denyOffer(offer.helpRequestId, offer.id);
-      setItems((prev) =>
-        prev.map((item) => (item.id === updated.id ? updated : item)),
-      );
+      await denyOffer(offer.helpRequestId, offer.id);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Could not deny offer.",
@@ -153,28 +157,11 @@ export function OffersPage() {
     }
   }
 
-  function patchPostStatus(helpRequestId: string, status: RequestStatus) {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.helpRequestId === helpRequestId
-          ? {
-              ...item,
-              post: { ...item.post, status },
-              ...(status === "CANCELLED" && item.status === "PENDING"
-                ? { status: "DENIED" as const }
-                : {}),
-            }
-          : item,
-      ),
-    );
-  }
-
   async function onResolve(offer: HelpOffer) {
     setPostBusyId(offer.helpRequestId);
     setError(null);
     try {
       await resolveHelpRequest(offer.helpRequestId);
-      patchPostStatus(offer.helpRequestId, "RESOLVED");
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Could not mark resolved.",
@@ -189,7 +176,6 @@ export function OffersPage() {
     setError(null);
     try {
       await cancelHelpRequest(offer.helpRequestId);
-      patchPostStatus(offer.helpRequestId, "CANCELLED");
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Could not cancel request.",
@@ -219,7 +205,10 @@ export function OffersPage() {
         </div>
 
         {error ? (
-          <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
+          <p
+            className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}
@@ -288,7 +277,10 @@ export function OffersPage() {
                         </Badge>
                       </div>
 
-                      {offer.status === "PENDING" ? (
+                      {offer.status === "PENDING" &&
+                      postStatus !== "RESOLVED" &&
+                      postStatus !== "CANCELLED" &&
+                      postStatus !== "IN_PROGRESS" ? (
                         <div className="flex flex-wrap gap-2">
                           <Button
                             type="button"

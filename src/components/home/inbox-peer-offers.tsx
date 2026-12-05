@@ -8,6 +8,7 @@ import {
   denyOffer,
   listOffersFromPeer,
 } from "@/lib/api";
+import { subscribeHelpDataChanged } from "@/lib/invalidation";
 import {
   OFFER_STATUS_LABELS,
   type HelpOffer,
@@ -70,23 +71,17 @@ export function InboxPeerOffers({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    return subscribeHelpDataChanged(() => {
+      void load();
+    });
+  }, [load]);
+
   async function onAccept(offer: HelpOffer) {
     setBusyId(offer.id);
     setError(null);
     try {
-      const updated = await acceptOffer(offer.helpRequestId, offer.id);
-      setOffers((prev) =>
-        prev.map((item) => {
-          if (item.id === updated.id) return updated;
-          if (
-            item.helpRequestId === offer.helpRequestId &&
-            item.status === "PENDING"
-          ) {
-            return { ...item, status: "DENIED" as const };
-          }
-          return item;
-        }),
-      );
+      await acceptOffer(offer.helpRequestId, offer.id);
       onChanged?.({
         helpRequestId: offer.helpRequestId,
         offerId: offer.id,
@@ -106,10 +101,7 @@ export function InboxPeerOffers({
     setBusyId(offer.id);
     setError(null);
     try {
-      const updated = await denyOffer(offer.helpRequestId, offer.id);
-      setOffers((prev) =>
-        prev.map((item) => (item.id === updated.id ? updated : item)),
-      );
+      await denyOffer(offer.helpRequestId, offer.id);
       onChanged?.({
         helpRequestId: offer.helpRequestId,
         offerId: offer.id,
@@ -125,7 +117,7 @@ export function InboxPeerOffers({
     }
   }
 
-  if (loading) {
+  if (loading && offers.length === 0) {
     return (
       <div className="flex items-center justify-center border-b border-border px-3 py-3 text-muted-foreground">
         <LoaderCircle className="size-4 animate-spin" aria-hidden />
@@ -155,6 +147,10 @@ export function InboxPeerOffers({
       <ul className="flex flex-col gap-2">
         {offers.map((offer) => {
           const busy = busyId === offer.id;
+          const postClosed =
+            offer.post.status === "RESOLVED" ||
+            offer.post.status === "CANCELLED" ||
+            offer.post.status === "IN_PROGRESS";
           return (
             <li
               key={offer.id}
@@ -171,7 +167,7 @@ export function InboxPeerOffers({
                   {OFFER_STATUS_LABELS[offer.status]}
                 </Badge>
               </div>
-              {offer.status === "PENDING" ? (
+              {offer.status === "PENDING" && !postClosed ? (
                 <div className="mt-2 flex gap-1.5">
                   <Button
                     type="button"

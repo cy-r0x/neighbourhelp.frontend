@@ -8,12 +8,13 @@ import {
 import { FeedList } from "@/components/home/feed-list";
 import type { NearbyFeedPost } from "@/lib/api";
 import type { PublicUser } from "@/lib/auth";
+import { subscribeHelpDataChanged } from "@/lib/invalidation";
 import {
   DEFAULT_FEED_FILTERS,
   type FeedFilters,
 } from "@/lib/help-request";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const FeedMapDynamic = dynamic(
   () => import("@/components/home/feed-map").then((mod) => mod.FeedMap),
@@ -30,21 +31,12 @@ const FeedMapDynamic = dynamic(
 type NearbyFeedProps = {
   user: PublicUser;
   externalRefreshKey?: number;
-  offerPatch?: {
-    helpRequestId: string;
-    offerId: string;
-    action: "accept" | "deny";
-    helperName: string;
-  } | null;
-  onOfferPatchApplied?: () => void;
   onMessageAuthor?: (peerId: string) => void;
 };
 
 export function NearbyFeed({
   user,
   externalRefreshKey = 0,
-  offerPatch = null,
-  onOfferPatchApplied,
   onMessageAuthor,
 }: NearbyFeedProps) {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -55,6 +47,20 @@ export function NearbyFeed({
     latitude: number;
     longitude: number;
   } | null>(null);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const unsubscribe = subscribeHelpDataChanged(() => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setRefreshKey((key) => key + 1);
+      }, 50);
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      unsubscribe();
+    };
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-[680px] space-y-4 lg:mx-0 lg:max-w-none">
@@ -94,8 +100,6 @@ export function NearbyFeed({
           refreshKey={refreshKey + externalRefreshKey}
           filters={filters}
           pageSize={view === "map" ? 40 : 5}
-          offerPatch={offerPatch}
-          onOfferPatchApplied={onOfferPatchApplied}
           onMessageAuthor={onMessageAuthor}
           onFeedSnapshot={(posts, location) => {
             setMapPosts(posts);
