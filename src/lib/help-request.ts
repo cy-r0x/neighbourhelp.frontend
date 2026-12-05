@@ -59,6 +59,12 @@ export type FeedbackSummary = {
   comment: string | null;
 };
 
+export type EmergencySimulationSummary = {
+  id: string;
+  isTest: boolean;
+  createdAt: string;
+};
+
 export type HelpRequest = {
   id: string;
   title: string;
@@ -66,6 +72,7 @@ export type HelpRequest = {
   category: HelpCategory;
   urgency: Urgency;
   status: string;
+  isEmergency: boolean;
   authorId: string;
   location: {
     id: string;
@@ -74,6 +81,7 @@ export type HelpRequest = {
     label: string | null;
   };
   media: HelpRequestMedia[];
+  emergencySimulation?: EmergencySimulationSummary | null;
   createdAt: string;
   updatedAt: string;
   offerCount?: number;

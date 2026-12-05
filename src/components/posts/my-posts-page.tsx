@@ -1,6 +1,7 @@
 "use client";
 
 import { AppHomeHeader } from "@/components/home/app-home-header";
+import { EmergencyBanner } from "@/components/home/emergency-banner";
 import { FeedbackDialog } from "@/components/home/feedback-dialog";
 import { HelpRequestFormDialog } from "@/components/home/help-request-form-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -67,12 +68,14 @@ function MyPostCard({
   onEdit,
   onDelete,
   onLeaveFeedback,
+  onPostPatch,
 }: {
   post: HelpRequest;
   busy: boolean;
   onEdit: (post: HelpRequest) => void;
   onDelete: (post: HelpRequest) => void;
   onLeaveFeedback?: (post: HelpRequest) => void;
+  onPostPatch?: (post: HelpRequest) => void;
 }) {
   const categoryLabel =
     CATEGORY_LABELS[post.category as HelpCategory] ?? post.category;
@@ -150,6 +153,15 @@ function MyPostCard({
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
           {post.description}
         </p>
+
+        <EmergencyBanner
+          helpRequestId={post.id}
+          isEmergency={!!post.isEmergency}
+          status={post.status}
+          isAuthor
+          emergencySimulation={post.emergencySimulation}
+          onEscalated={(updated) => onPostPatch?.(updated)}
+        />
 
         {post.media.length > 1 ? (
           <ul className="grid grid-cols-4 gap-2">
@@ -439,6 +451,13 @@ export function MyPostsPage() {
                     helpRequestId: item.id,
                     helperName: item.acceptedOffer?.helperName,
                   })
+                }
+                onPostPatch={(updated) =>
+                  setItems((prev) =>
+                    prev.map((item) =>
+                      item.id === updated.id ? { ...item, ...updated } : item,
+                    ),
+                  )
                 }
               />
             ))}

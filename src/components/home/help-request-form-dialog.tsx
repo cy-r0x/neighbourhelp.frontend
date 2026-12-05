@@ -82,6 +82,7 @@ export function HelpRequestFormDialog({
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<HelpCategory>("OTHER");
   const [urgency, setUrgency] = useState<Urgency>("MEDIUM");
+  const [isEmergency, setIsEmergency] = useState(false);
   const [location, setLocation] = useState<MapLocation | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [mapOpen, setMapOpen] = useState(false);
@@ -99,6 +100,7 @@ export function HelpRequestFormDialog({
       setDescription(initialPost.description);
       setCategory(initialPost.category as HelpCategory);
       setUrgency(initialPost.urgency as Urgency);
+      setIsEmergency(Boolean(initialPost.isEmergency));
       setLocation({
         latitude: initialPost.location.latitude,
         longitude: initialPost.location.longitude,
@@ -109,6 +111,7 @@ export function HelpRequestFormDialog({
       setDescription("");
       setCategory("OTHER");
       setUrgency("MEDIUM");
+      setIsEmergency(false);
       setLocation(null);
       setFiles([]);
     }
@@ -188,6 +191,7 @@ export function HelpRequestFormDialog({
           urgency,
           latitude: location.latitude,
           longitude: location.longitude,
+          isEmergency,
         });
         setSuccess("Help request updated.");
         onSuccess?.(updated);
@@ -199,6 +203,7 @@ export function HelpRequestFormDialog({
           urgency,
           latitude: location.latitude,
           longitude: location.longitude,
+          isEmergency,
           media: files,
         });
         setSuccess("Help request posted.");
@@ -442,6 +447,47 @@ export function HelpRequestFormDialog({
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div
+                className={`space-y-3 rounded-2xl p-4 ring-1 ${
+                  isEmergency
+                    ? "bg-destructive/8 ring-destructive/25"
+                    : "bg-muted/45 ring-border/60"
+                }`}
+              >
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 cursor-pointer accent-destructive"
+                    checked={isEmergency}
+                    onChange={(e) => setIsEmergency(e.target.checked)}
+                    disabled={submitting}
+                  />
+                  <span>
+                    <span className="font-medium text-foreground">
+                      This is a life-threatening emergency
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      NeighbourHelp is not emergency dispatch.
+                    </span>
+                  </span>
+                </label>
+                {isEmergency ? (
+                  <p className="rounded-xl bg-destructive/10 px-3 py-2.5 text-xs leading-relaxed text-destructive ring-1 ring-destructive/20">
+                    Call{" "}
+                    <a
+                      href="tel:999"
+                      className="font-semibold underline underline-offset-2"
+                    >
+                      999
+                    </a>{" "}
+                    first for police, ambulance, or fire. You can still post so
+                    neighbours are aware, and optionally file a{" "}
+                    <span className="font-medium">test</span> emergency report
+                    later.
+                  </p>
+                ) : null}
               </div>
 
               <section className="space-y-3 rounded-2xl bg-muted/45 p-4 ring-1 ring-border/60">

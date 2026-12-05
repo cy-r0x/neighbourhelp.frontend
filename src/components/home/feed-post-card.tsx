@@ -1,5 +1,6 @@
 "use client";
 
+import { EmergencyBanner } from "@/components/home/emergency-banner";
 import { TrustBadge } from "@/components/trust-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -124,7 +125,15 @@ export function FeedPostCard({
     null,
   );
   const [offerError, setOfferError] = useState<string | null>(null);
-  const isClosed = status === "RESOLVED" || status === "CANCELLED";
+  const [isEmergency, setIsEmergency] = useState(!!post.isEmergency);
+  const [emergencySimulation, setEmergencySimulation] = useState(
+    post.emergencySimulation ?? null,
+  );
+  const isClosed =
+    status === "RESOLVED" ||
+    status === "CANCELLED" ||
+    status === "ESCALATED" ||
+    status === "UNDER_REVIEW";
   const canCancel =
     status === "OPEN" ||
     status === "HELP_OFFERED" ||
@@ -136,6 +145,8 @@ export function FeedPostCard({
     setStatus(post.status);
     setOfferCount(post.offerCount ?? 0);
     setFeedbackPending(!!post.feedbackPending);
+    setIsEmergency(!!post.isEmergency);
+    setEmergencySimulation(post.emergencySimulation ?? null);
   }, [
     post.id,
     post.myOffer,
@@ -143,6 +154,8 @@ export function FeedPostCard({
     post.status,
     post.offerCount,
     post.feedbackPending,
+    post.isEmergency,
+    post.emergencySimulation,
   ]);
 
   useEffect(() => {
@@ -272,6 +285,27 @@ export function FeedPostCard({
               {post.description}
             </p>
           </div>
+
+          <EmergencyBanner
+            helpRequestId={post.id}
+            isEmergency={isEmergency}
+            status={status}
+            isAuthor={isOwnPost}
+            emergencySimulation={emergencySimulation}
+            onEscalated={(updated) => {
+              setStatus(updated.status);
+              setIsEmergency(!!updated.isEmergency);
+              setEmergencySimulation(updated.emergencySimulation ?? null);
+              setOfferCount(updated.offerCount ?? 0);
+              onPostPatch?.({
+                ...post,
+                ...updated,
+                author: post.author,
+                distanceKm: post.distanceKm,
+                cursor: post.cursor,
+              });
+            }}
+          />
 
           {media.length > 0 ? (
             <ul
@@ -526,7 +560,7 @@ export function FeedPostCard({
                     ? "You're helping"
                     : statusLabel}
                 </Button>
-              ) : ["RESOLVED", "CANCELLED"].includes(status) ? (
+              ) : isClosed ? (
                 <Button
                   type="button"
                   variant="secondary"

@@ -90,6 +90,7 @@ export async function createHelpRequest(payload: {
   latitude: number;
   longitude: number;
   label?: string;
+  isEmergency?: boolean;
   media?: File[];
 }): Promise<HelpRequest> {
   const token = readAccessTokenSafe();
@@ -104,6 +105,7 @@ export async function createHelpRequest(payload: {
   form.set("urgency", payload.urgency);
   form.set("latitude", String(payload.latitude));
   form.set("longitude", String(payload.longitude));
+  form.set("isEmergency", String(Boolean(payload.isEmergency)));
   if (payload.label?.trim()) {
     form.set("label", payload.label.trim());
   }
@@ -263,6 +265,7 @@ export async function updateHelpRequest(
     urgency: Urgency;
     latitude: number;
     longitude: number;
+    isEmergency?: boolean;
   },
 ): Promise<HelpRequest> {
   const token = readAccessTokenSafe();
@@ -276,7 +279,10 @@ export async function updateHelpRequest(
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      ...payload,
+      isEmergency: Boolean(payload.isEmergency),
+    }),
   });
 
   if (!response.ok) {
@@ -285,6 +291,38 @@ export async function updateHelpRequest(
 
   const updated = (await response.json()) as HelpRequest;
   notifyHelpDataChanged({ reason: "update", helpRequestId: id });
+  return updated;
+}
+
+export async function submitEmergencyReport(
+  id: string,
+  payload?: { notes?: string },
+): Promise<HelpRequest> {
+  const token = readAccessTokenSafe();
+  if (!token) {
+    throw new ApiError(401, "You must be signed in.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/help-requests/${id}/emergency-report`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        notes: payload?.notes?.trim() || undefined,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  const updated = (await response.json()) as HelpRequest;
+  notifyHelpDataChanged({ reason: "emergency-report", helpRequestId: id });
   return updated;
 }
 

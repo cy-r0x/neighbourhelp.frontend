@@ -11,7 +11,8 @@ export type HelpDataChangeReason =
   | "deny"
   | "resolve"
   | "cancel"
-  | "feedback";
+  | "feedback"
+  | "emergency-report";
 
 export type HelpDataChangeDetail = {
   reason: HelpDataChangeReason;
