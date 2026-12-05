@@ -38,6 +38,7 @@ export async function registerUser(payload: {
   phone?: string;
   latitude: number;
   longitude: number;
+  otp: string;
 }): Promise<AuthResponse> {
   const response = await fetch(`${API_URL}/auth/register`, {
     method: "POST",

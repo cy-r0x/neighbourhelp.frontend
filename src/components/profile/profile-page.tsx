@@ -1,0 +1,174 @@
+"use client";
+
+import { AppHomeHeader } from "@/components/home/app-home-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  getStoredUser,
+  saveAuthSession,
+  type AuthResponse,
+  type PublicUser,
+} from "@/lib/auth";
+import { dicebearUrl } from "@/lib/dicebear";
+import { AlertCircle, CheckCircle2, LoaderCircle } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { FormEvent, useEffect, useState } from "react";
+
+export function ProfilePage() {
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [phone, setPhone] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const stored = getStoredUser();
+    if (!stored) {
+      window.location.assign("/login");
+      return;
+    }
+    setUser(stored);
+    setPhone(stored.phone ?? "");
+    setDisplayName(
+      localStorage.getItem("nh_display_name") ??
+        stored.email.split("@")[0] ??
+        "",
+    );
+  }, []);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user) return;
+
+    setSaving(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const nextUser: PublicUser = {
+        ...user,
+        phone: phone.trim() || null,
+      };
+      const accessToken = localStorage.getItem("nh_access_token") ?? "";
+      const refreshToken = localStorage.getItem("nh_refresh_token") ?? "";
+      const session: AuthResponse = {
+        accessToken,
+        refreshToken,
+        user: nextUser,
+      };
+      saveAuthSession(session);
+      localStorage.setItem("nh_display_name", displayName.trim());
+      setUser(nextUser);
+      setMessage("Profile updated on this device. Server sync comes later.");
+    } catch {
+      setError("Could not save profile.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!user) {
+    return (
+      <div className="flex min-h-[100svh] items-center justify-center bg-background">
+        <div
+          className="size-8 animate-spin rounded-full border-2 border-border border-t-primary"
+          aria-label="Loading"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[100svh] bg-[#f0f2f5]">
+      <AppHomeHeader user={user} />
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl font-semibold">Update profile</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="mb-6 flex items-center gap-4">
+              <Image
+                src={dicebearUrl(user.email || user.id, 96)}
+                alt=""
+                width={72}
+                height={72}
+                unoptimized
+                className="size-[72px] rounded-full bg-muted"
+              />
+              <div>
+                <p className="font-semibold text-foreground">{user.email}</p>
+                <p className="text-sm text-muted-foreground">
+                  Avatar from DiceBear (seeded by your account)
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={onSubmit} className="space-y-4">
+              {error ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                >
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <p>{error}</p>
+                </div>
+              ) : null}
+              {message ? (
+                <div className="flex items-start gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2.5 text-sm text-success">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <p>{message}</p>
+                </div>
+              ) : null}
+
+              <div className="space-y-2">
+                <Label htmlFor="displayName">Display name</Label>
+                <Input
+                  id="displayName"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="How neighbours see you"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" value={user.email} disabled />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+880..."
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button type="submit" disabled={saving} className="cursor-pointer">
+                  {saving ? (
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  ) : null}
+                  {saving ? "Saving…" : "Save changes"}
+                </Button>
+                <Link
+                  href="/"
+                  className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-background px-2.5 text-sm font-medium transition-colors hover:bg-muted"
+                >
+                  Back to feed
+                </Link>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}

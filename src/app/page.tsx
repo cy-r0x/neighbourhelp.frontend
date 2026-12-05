@@ -1,3 +1,4 @@
+import { HomeGate } from "@/components/home/home-gate";
 import { LandingFinalCta } from "@/components/landing/final-cta";
 import { LandingHero } from "@/components/landing/hero";
 import { LandingHowItWorks } from "@/components/landing/how-it-works";
@@ -6,12 +7,16 @@ import { LandingTrust } from "@/components/landing/trust";
 
 export default function Home() {
   return (
-    <>
-      <LandingHero />
-      <LandingHowItWorks />
-      <LandingTrust />
-      <LandingFinalCta />
-      <LandingFooter />
-    </>
+    <HomeGate
+      landing={
+        <>
+          <LandingHero />
+          <LandingHowItWorks />
+          <LandingTrust />
+          <LandingFinalCta />
+          <LandingFooter />
+        </>
+      }
+    />
   );
 }
