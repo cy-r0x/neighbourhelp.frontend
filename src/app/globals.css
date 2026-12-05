@@ -80,3 +80,35 @@ body {
   color: var(--foreground);
   font-family: var(--font-plus-jakarta), var(--font-noto-bengali), sans-serif;
 }
+
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-veil {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.landing-fade-up {
+  animation: landing-fade-up 700ms ease-out both;
+}
+
+.landing-fade-up-delay {
+  animation: landing-fade-up 700ms ease-out 160ms both;
+}
+
+.landing-hero-veil {
+  animation: landing-veil 1.4s ease-out both;
+}
