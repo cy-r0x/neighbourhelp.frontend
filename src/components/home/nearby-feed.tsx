@@ -18,7 +18,7 @@ export function NearbyFeed({ user }: NearbyFeedProps) {
         user={user}
         onCreated={() => setRefreshKey((key) => key + 1)}
       />
-      <FeedList currentUserId={user.id} refreshKey={refreshKey} />
+      <FeedList user={user} refreshKey={refreshKey} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { AppLogo } from "@/components/brand/app-logo";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -23,9 +24,12 @@ export function LandingHero() {
 
       <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 pb-16 pt-28 sm:pb-20 sm:pt-32">
         <div className="landing-fade-up max-w-2xl">
-          <p className="text-4xl font-semibold tracking-tight text-white sm:text-5xl md:text-6xl">
-            NeighbourHelp
-          </p>
+          <div className="flex items-center gap-3 sm:gap-4">
+            <AppLogo size={56} className="size-12 rounded-2xl sm:size-14" priority />
+            <p className="text-4xl font-semibold tracking-tight text-white sm:text-5xl md:text-6xl">
+              NeighbourHelp
+            </p>
+          </div>
           <h1 className="mt-5 text-2xl font-medium leading-snug text-white/95 sm:text-3xl md:text-[2rem]">
             Help is closer than you think.
           </h1>

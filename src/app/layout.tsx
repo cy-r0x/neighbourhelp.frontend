@@ -16,7 +16,12 @@ const notoBengali = Noto_Sans_Bengali({
 
 export const metadata: Metadata = {
   title: "NeighbourHelp",
-  description: "Location-based community assistance — help is closer than you think.",
+  description:
+    "Location-based community assistance — help is closer than you think.",
+  icons: {
+    icon: [{ url: "/favicon.webp", type: "image/webp" }],
+    apple: [{ url: "/brand/logo.webp", type: "image/webp" }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

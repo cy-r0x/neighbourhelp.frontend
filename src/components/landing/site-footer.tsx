@@ -1,3 +1,4 @@
+import { AppLogo } from "@/components/brand/app-logo";
 import Link from "next/link";
 
 export function LandingFooter() {
@@ -5,7 +6,10 @@ export function LandingFooter() {
     <footer className="bg-foreground px-6 py-10 text-on-primary">
       <div className="mx-auto flex max-w-5xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-lg font-semibold">NeighbourHelp</p>
+          <div className="flex items-center gap-2.5">
+            <AppLogo size={28} className="size-7" />
+            <p className="text-lg font-semibold">NeighbourHelp</p>
+          </div>
           <p className="mt-1 text-sm text-white/65">
             Location-based community assistance
           </p>

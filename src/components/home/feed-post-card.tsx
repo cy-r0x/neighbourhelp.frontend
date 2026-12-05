@@ -3,6 +3,12 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { NearbyFeedPost } from "@/lib/api";
 import { dicebearUrl } from "@/lib/dicebear";
 import { formatRelativeTime } from "@/lib/feed-mock";
@@ -12,11 +18,22 @@ import {
   type HelpCategory,
   type Urgency,
 } from "@/lib/help-request";
-import { Film, HandHelping, MessageSquare } from "lucide-react";
+import {
+  Flag,
+  Film,
+  HandHelping,
+  MessageSquare,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 
 type FeedPostCardProps = {
   post: NearbyFeedPost;
   currentUserId: string;
+  onEdit?: (post: NearbyFeedPost) => void;
+  onDelete?: (post: NearbyFeedPost) => void;
+  onReport?: (post: NearbyFeedPost) => void;
 };
 
 function urgencyClass(urgency: Urgency) {
@@ -32,7 +49,13 @@ function urgencyClass(urgency: Urgency) {
   }
 }
 
-export function FeedPostCard({ post, currentUserId }: FeedPostCardProps) {
+export function FeedPostCard({
+  post,
+  currentUserId,
+  onEdit,
+  onDelete,
+  onReport,
+}: FeedPostCardProps) {
   const categoryLabel =
     CATEGORY_LABELS[post.category as HelpCategory] ?? post.category;
   const urgencyLabel =
@@ -41,8 +64,11 @@ export function FeedPostCard({ post, currentUserId }: FeedPostCardProps) {
     post.authorId === currentUserId || post.author.id === currentUserId;
 
   return (
-    <Card className="overflow-hidden bg-card shadow-sm transition-shadow duration-200 hover:shadow-md">
-      <CardContent className="pt-(--card-spacing)">
+    <Card
+      size="sm"
+      className="gap-0 bg-card py-3 shadow-sm transition-shadow duration-200 hover:shadow-md"
+    >
+      <CardContent className="space-y-3 px-4">
         <div className="flex items-start gap-3">
           <img
             src={dicebearUrl(post.author.id, 80)}
@@ -64,75 +90,122 @@ export function FeedPostCard({ post, currentUserId }: FeedPostCardProps) {
                 </p>
               </div>
 
-              <Badge
-                variant="outline"
-                className={`mt-0.5 shrink-0 whitespace-nowrap ${urgencyClass(post.urgency as Urgency)}`}
-              >
-                {urgencyLabel}
-              </Badge>
-            </div>
+              <div className="flex shrink-0 items-start gap-1.5">
+                <Badge
+                  variant="outline"
+                  className={`mt-0.5 whitespace-nowrap ${urgencyClass(post.urgency as Urgency)}`}
+                >
+                  {urgencyLabel}
+                </Badge>
 
-            <h3 className="mt-3 text-sm font-semibold text-foreground">
-              {post.title}
-            </h3>
-            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
-              {post.description}
-            </p>
-
-            {post.media.length > 0 ? (
-              <ul className="mt-3 grid grid-cols-3 gap-2">
-                {post.media.slice(0, 3).map((item) => (
-                  <li
-                    key={item.id}
-                    className="relative aspect-square overflow-hidden rounded-xl bg-muted ring-1 ring-border"
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-8 cursor-pointer text-muted-foreground"
+                        aria-label="Post actions"
+                      />
+                    }
                   >
-                    {item.kind === "VIDEO" ? (
+                    <MoreHorizontal className="size-4" aria-hidden />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-auto min-w-40">
+                    {isOwnPost ? (
                       <>
-                        <video
-                          src={item.url}
-                          muted
-                          playsInline
-                          preload="metadata"
-                          className="size-full object-cover"
-                        />
-                        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-black/65 to-transparent px-2 pb-1.5 pt-5 text-[10px] font-medium text-white">
-                          <Film className="size-3" aria-hidden />
-                          Video
-                        </span>
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2"
+                          onClick={() => onEdit?.(post)}
+                        >
+                          <Pencil className="size-4" aria-hidden />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          className="cursor-pointer gap-2"
+                          onClick={() => onDelete?.(post)}
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                          Delete
+                        </DropdownMenuItem>
                       </>
                     ) : (
-                      <img
-                        src={item.url}
-                        alt=""
-                        className="size-full object-cover"
-                      />
+                      <DropdownMenuItem
+                        className="cursor-pointer gap-2"
+                        onClick={() => onReport?.(post)}
+                      >
+                        <Flag className="size-4" aria-hidden />
+                        Report
+                      </DropdownMenuItem>
                     )}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            {!isOwnPost ? (
-              <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
-                >
-                  <MessageSquare aria-hidden />
-                  Send message
-                </Button>
-                <Button
-                  type="button"
-                  className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
-                >
-                  <HandHelping aria-hidden />
-                  Offer help
-                </Button>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-            ) : null}
+            </div>
           </div>
         </div>
+
+        <div className="space-y-1.5">
+          <h3 className="text-sm font-semibold text-foreground">{post.title}</h3>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+            {post.description}
+          </p>
+        </div>
+
+        {post.media.length > 0 ? (
+          <ul className="grid grid-cols-3 gap-2">
+            {post.media.slice(0, 3).map((item) => (
+              <li
+                key={item.id}
+                className="relative aspect-square overflow-hidden rounded-xl bg-muted ring-1 ring-border"
+              >
+                {item.kind === "VIDEO" ? (
+                  <>
+                    <video
+                      src={item.url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="size-full object-cover"
+                    />
+                    <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-black/65 to-transparent px-2 pb-1.5 pt-5 text-[10px] font-medium text-white">
+                      <Film className="size-3" aria-hidden />
+                      Video
+                    </span>
+                  </>
+                ) : (
+                  <img
+                    src={item.url}
+                    alt=""
+                    className="size-full object-cover"
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {!isOwnPost ? (
+          <div className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+            >
+              <MessageSquare aria-hidden />
+              Send message
+            </Button>
+            <Button
+              type="button"
+              className="h-11 min-h-11 flex-1 cursor-pointer gap-2 transition-colors duration-200"
+            >
+              <HandHelping aria-hidden />
+              Offer help
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

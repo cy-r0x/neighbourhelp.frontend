@@ -1,9 +1,10 @@
 "use client";
 
+import { AppLogo } from "@/components/brand/app-logo";
 import { Button } from "@/components/ui/button";
 import { clearAuthSession, type PublicUser } from "@/lib/auth";
 import { dicebearUrl } from "@/lib/dicebear";
-import { FileText, HandHelping, LogOut, UserRound } from "lucide-react";
+import { FileText, LogOut, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,9 +30,7 @@ export function AppHomeHeader({ user, trailing }: AppHomeHeaderProps) {
           href="/"
           className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <span className="inline-flex size-8 items-center justify-center rounded-full bg-primary text-on-primary">
-            <HandHelping className="size-4" aria-hidden />
-          </span>
+          <AppLogo size={32} className="size-8" priority />
           <span className="text-base font-semibold tracking-tight text-foreground">
             NeighbourHelp
           </span>
